@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findBrowser } from '../../src/browser.mjs';
@@ -18,6 +18,7 @@ function connectPipe(browser, profile) {
  if(process.env.CHROME_NO_SANDBOX==='1')args.unshift('--no-sandbox');
  const proc=spawn(browser.path,args,{stdio:['ignore','ignore','pipe','pipe','pipe']});
  const pending=new Map();let id=0,buf=Buffer.alloc(0),stderr='',ended=false;
+ let fullyClosed=false;const closed=new Promise(resolve=>proc.once('close',()=>{fullyClosed=true;resolve()}));
  proc.stderr.on('data',b=>{stderr=(stderr+b.toString()).slice(-4000)});
  const finish=error=>{ended=true;for(const p of pending.values()){clearTimeout(p.timer);p.reject(error)}pending.clear()};
  proc.once('error',finish);
@@ -38,13 +39,21 @@ function connectPipe(browser, profile) {
   pending.set(n,{resolve,reject,timer});
   proc.stdio[3].write(JSON.stringify({id:n,method,params,...(sessionId?{sessionId}:{})})+'\0');
  });
+ // Graceful Browser.close gives Chromium's profile writers and child
+ // processes time to exit. The process 'exit' event alone is not sufficient.
+ async function waitClosed(ms){
+  if(fullyClosed)return true;let timer;
+  try{return await Promise.race([closed.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),ms)})])}
+  finally{clearTimeout(timer)}
+ }
  async function close(){
-  if(ended)return;
-  const exited=once(proc,'exit').catch(()=>{});
-  proc.kill();
-  let killTimer;
-  try{await Promise.race([exited,new Promise(resolve=>{killTimer=setTimeout(()=>{proc.kill('SIGKILL');resolve()},3000)})])}
-  finally{clearTimeout(killTimer)}
+  if(fullyClosed)return;
+  if(!ended)void send('Browser.close').catch(()=>{});
+  if(await waitClosed(5000))return;
+  if(proc.exitCode===null&&proc.signalCode===null)proc.kill('SIGTERM');
+  if(await waitClosed(2500))return;
+  if(proc.exitCode===null&&proc.signalCode===null)proc.kill('SIGKILL');
+  await waitClosed(2500);
  }
  return{send,close};
 }
@@ -223,6 +232,11 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
   if(outputDir)await writeEditorialPreview({evaluate,send:client.send,sessionId,outputDir});
  }finally{
   await client.close();
-  rmSync(temp,{recursive:true,force:true,maxRetries:4,retryDelay:200});
+  // Chromium may still be finishing a profile write after its main process
+  // closes (CI #16 ENOTEMPTY). Retry the isolated temp directory asynchronously.
+  // A lock/race after bounded retries is a cleanup warning, not an app failure;
+  // unexpected filesystem errors still fail the test.
+  try{await rm(temp,{recursive:true,force:true,maxRetries:12,retryDelay:150})}
+  catch(err){if(['ENOTEMPTY','EBUSY'].includes(err.code))t.diagnostic('Temporary Chromium profile cleanup deferred: '+err.code);else throw err}
  }
 });
