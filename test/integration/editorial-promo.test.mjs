@@ -1,45 +1,130 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { pathToFileURL } from 'node:url';
 import { findBrowser } from '../../src/browser.mjs';
 
-const app=readFileSync(new URL('../../skills/editorial-promo-design/assets/editor.html',import.meta.url),'utf8');
-test('editor loads, transforms, restores and exports real browser raster formats', { timeout: 90000 }, t=>{
+// Chrome's pipe transport avoids a debugging port, extra dependencies, and
+// --dump-dom's virtual-time snapshots racing asynchronous image encoding.
+function connectPipe(browser, profile) {
+ const args=['--headless=new','--disable-gpu','--disable-dev-shm-usage',
+  '--disable-extensions','--disable-background-networking','--no-first-run',
+  '--no-default-browser-check','--window-size=1440,960',
+  '--remote-debugging-pipe','--user-data-dir='+profile,'about:blank'];
+ if(process.env.CHROME_NO_SANDBOX==='1')args.unshift('--no-sandbox');
+ const proc=spawn(browser.path,args,{stdio:['ignore','ignore','pipe','pipe','pipe']});
+ const pending=new Map();let id=0,buf=Buffer.alloc(0),stderr='',ended=false;
+ proc.stderr.on('data',b=>{stderr=(stderr+b.toString()).slice(-4000)});
+ const finish=error=>{ended=true;for(const p of pending.values()){clearTimeout(p.timer);p.reject(error)}pending.clear()};
+ proc.once('error',finish);
+ proc.once('exit',(code,signal)=>finish(Error('Chrome exited '+code+' '+signal+'\n'+stderr)));
+ proc.stdio[3].on('error',finish);
+ proc.stdio[4].on('error',finish);
+ proc.stdio[4].on('data',chunk=>{
+  buf=Buffer.concat([buf,chunk]);let n;
+  while((n=buf.indexOf(0))!==-1){const line=buf.subarray(0,n).toString();buf=buf.subarray(n+1);if(!line)continue;
+   let m;try{m=JSON.parse(line)}catch(e){finish(e);return}
+   const p=pending.get(m.id);if(!p)continue;pending.delete(m.id);clearTimeout(p.timer);
+   if(m.error)p.reject(Error(JSON.stringify(m.error)));else p.resolve(m.result);
+  }
+ });
+ const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
+  if(ended)return reject(Error('Chrome unavailable: '+stderr));const n=++id;
+  const timer=setTimeout(()=>{pending.delete(n);reject(Error(method+' timed out\n'+stderr))},25000);
+  pending.set(n,{resolve,reject,timer});
+  proc.stdio[3].write(JSON.stringify({id:n,method,params,...(sessionId?{sessionId}:{})})+'\0');
+ });
+ async function close(){
+  if(ended)return;
+  const exited=once(proc,'exit').catch(()=>{});
+  proc.kill();
+  let killTimer;
+  try{await Promise.race([exited,new Promise(resolve=>{killTimer=setTimeout(()=>{proc.kill('SIGKILL');resolve()},3000)})])}
+  finally{clearTimeout(killTimer)}
+ }
+ return{send,close};
+}
+
+test('editor loads, drags, restores and exports real browser raster formats', {timeout:90000},async t=>{
  const browser=findBrowser();
- if(!browser) return t.skip('No compatible browser installed.');
+ if(!browser)return t.skip('No compatible browser installed.');
  const version=spawnSync(browser.path,['--version'],{encoding:'utf8',timeout:10000});
- if(version.status!==0) return t.skip('Browser executable unavailable.');
+ if(version.status!==0)return t.skip('Browser executable unavailable.');
  const temp=mkdtempSync(join(tmpdir(),'editorial-promo-'));
+ const client=connectPipe(browser,join(temp,'profile'));
  try{
-  const script = '<script>(async()=>{'+
-   'const check=(v,m)=>{if(!v)throw Error(m)};'+
-   'const waitFor=(predicate)=>new Promise((resolve,reject)=>{let attempts=0;const tick=()=>{if(predicate())return resolve();if(++attempts>300)return reject(Error("export timeout"));setTimeout(tick,20)};tick()});'+
-   'try{size(480,800);'+
-   'const source=document.createElement("canvas");source.width=200;source.height=400;'+
-   'const pen=source.getContext("2d");pen.fillStyle="#305477";pen.fillRect(0,0,200,400);'+
-   'const mb=await new Promise(r=>source.toBlob(r,"image/png"));'+
-   'const file=new File([mb],"capture.png",{type:"image/png"});addLayer(await makeImage(file));check(slide().layers.length===2,"import");'+
-   '$("x").value="43";$("x").dispatchEvent(new Event("change"));check(layer().x===.43,"x");'+
-   '$("angle").value="-12";$("angle").dispatchEvent(new Event("change"));$("rotateRight").click();check(layer().angle===78,"rotation");'+
-   '$("duplicateLayer").click();check(slide().layers.length===3,"duplicate");$("down").click();$("removeLayer").click();check(slide().layers.length===2,"layer delete");'+
-   '$("duplicateSlide").click();check(project.slides.length===2,"slide duplicate");$("swap").click();check(slide().width===800&&slide().height===480,"orientation");'+
-   'const restored=sanitizeProject(JSON.parse(JSON.stringify(project)));check(restored.slides.length===2&&restored.slides[1].width===800,"restore");'+
-   'let exported=null;download=(blob,name)=>{exported={blob,name}};'+
-   'for(const [mime,ext] of [["image/png","png"],["image/jpeg","jpg"],["image/webp","webp"]]){'+
-   'exported=null;$("format").value=mime;$("export").click();await waitFor(()=>exported!==null||!$("export").disabled);'+
-   'check(exported&&exported.blob.type===mime&&exported.name.endsWith("."+ext),"MIME "+mime);'+
-   'const bitmap=await createImageBitmap(exported.blob);check(bitmap.width===800&&bitmap.height===480,"pixels "+mime);bitmap.close();}'+
-   'document.body.dataset.editorTest="PASS";'+
-   '}catch(e){document.body.dataset.editorTest="FAIL";document.body.dataset.editorReason=String(e.message)}})()</script>';
-  const path=join(temp,'smoke.html');writeFileSync(path,app.replace('</body>',script+'</body>'));
-  const args=['--headless=new','--disable-gpu','--disable-dev-shm-usage','--disable-extensions','--disable-background-networking','--no-first-run','--no-default-browser-check','--virtual-time-budget=20000','--dump-dom','--user-data-dir='+join(temp,'profile'),pathToFileURL(path).href];
-  if(process.env.CHROME_NO_SANDBOX==='1')args.unshift('--no-sandbox');
-  const result=spawnSync(browser.path,args,{encoding:'utf8',timeout:80000,maxBuffer:8*1024*1024});
-  assert.equal(result.status,0,result.stderr?.slice(-2000)||result.error?.message);
-  assert.match(result.stdout,/<body[^>]*data-editor-test="PASS"/,result.stdout.match(/<body[^>]*>/)?.[0]||'Missing browser test result');
- }finally{rmSync(temp,{recursive:true,force:true})}
+  const {targetId}=await client.send('Target.createTarget',{url:new URL('../../skills/editorial-promo-design/assets/editor.html',import.meta.url).href});
+  const {sessionId}=await client.send('Target.attachToTarget',{targetId,flatten:true});
+  async function evaluate(expression){
+   const r=await client.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);
+   if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+   return r.result.value;
+  }
+  let ready=false;
+  for(let i=0;i<100&&!ready;i++){
+   ready=await evaluate('document.readyState==="complete" && typeof makeImage==="function"');
+   if(!ready)await new Promise(r=>setTimeout(r,50));
+  }
+  assert.equal(ready,true,'Editor did not load');
+  await evaluate(String.raw`(async()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)};
+   size(480,800);
+   const c=document.createElement('canvas');c.width=200;c.height=400;
+   const pen=c.getContext('2d');pen.fillStyle='#305477';pen.fillRect(0,0,200,400);
+   const b=await new Promise(r=>c.toBlob(r,'image/png'));
+   const files=new DataTransfer();files.items.add(new File([b],'capture.png',{type:'image/png'}));
+   $('imageFile').files=files.files;$('imageFile').dispatchEvent(new Event('change'));
+   for(let n=0;slide().layers.length<2&&n<100;n++)await new Promise(r=>setTimeout(r,25));
+   check(slide().layers.length===2,'Capture import');
+   $('x').value='43';$('x').dispatchEvent(new Event('change'));
+   check(layer().x===.43,'Numeric X update');
+   $('y').value='62';$('y').dispatchEvent(new Event('change'));
+   $('angle').value='-12';$('angle').dispatchEvent(new Event('change'));
+   check(layer().angle===-12,'Numeric rotation');
+   return true
+  })()`);
+  // Actual pointer actions via CDP, not direct mutation of project state.
+  const pos=await evaluate('(()=>{const r=canvas.getBoundingClientRect();return {x:r.left+r.width*.43,y:r.top+r.height*.62,tx:r.left+r.width*.57,ty:r.top+r.height*.56}})()');
+  await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:pos.x,y:pos.y},sessionId);
+  await client.send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,x:pos.x,y:pos.y},sessionId);
+  await client.send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'left',buttons:1,x:pos.tx,y:pos.ty},sessionId);
+  await client.send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:pos.tx,y:pos.ty},sessionId);
+  const movement=await evaluate('({x:layer().x,y:layer().y})');
+  assert.ok(Math.abs(movement.x-.57)<.015,'Drag X incorrect: '+JSON.stringify(movement));
+  assert.ok(Math.abs(movement.y-.56)<.015,'Drag Y incorrect: '+JSON.stringify(movement));
+  const result=await evaluate(String.raw`(async()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)};
+   const waitFor=async(predicate)=>{for(let i=0;i<300;i++){if(predicate())return;await new Promise(r=>setTimeout(r,20))}throw Error('Editor operation timed out: '+$('status').textContent)};
+   $('rotateRight').click();check(layer().angle===78,'Rotation button');
+   $('duplicateLayer').click();check(slide().layers.length===3,'Duplicate layer');
+   $('down').click();$('removeLayer').click();check(slide().layers.length===2,'Layer delete');
+   $('duplicateSlide').click();check(project.slides.length===2,'Duplicate slide');
+   $('swap').click();check(slide().width===800&&slide().height===480,'Canvas orientation');
+   let exported=null;download=(blob,name)=>{exported={blob,name}};
+   $('save').click();check(exported?.blob.type==='application/json','Save editable JSON');
+   const files=new DataTransfer();files.items.add(new File([exported.blob],'project.json',{type:'application/json'}));
+   $('projectFile').files=files.files;$('projectFile').dispatchEvent(new Event('change'));
+   await waitFor(()=>$('status').textContent==='Restored editable project.');
+   check(project.slides.length===2&&project.slides[1].width===800,'Project restore');
+   $('slides').querySelectorAll('button')[1].click();
+   const formats=[];
+   for(const [mime,ext] of [['image/png','png'],['image/jpeg','jpg'],['image/webp','webp']]){
+    exported=null;$('format').value=mime;$('export').click();await waitFor(()=>exported!==null||!$('export').disabled);
+    check(exported&&exported.blob.type===mime&&exported.name.endsWith('.'+ext),'Export '+mime+': '+$('status').textContent);
+    const bitmap=await createImageBitmap(exported.blob);
+    check(bitmap.width===800&&bitmap.height===480,'Exact dimensions '+mime);
+    const probe=document.createElement('canvas');probe.width=1;probe.height=1;
+    const pen=probe.getContext('2d');pen.drawImage(bitmap,0,0);check(pen.getImageData(0,0,1,1).data[3]===255,'Opaque background '+mime);
+    bitmap.close();formats.push(mime);
+   }
+   return formats;
+  })()`);
+  assert.deepEqual(result,['image/png','image/jpeg','image/webp']);
+ }finally{
+  await client.close();
+  rmSync(temp,{recursive:true,force:true,maxRetries:4,retryDelay:200});
+ }
 });
