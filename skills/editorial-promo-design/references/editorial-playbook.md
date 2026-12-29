@@ -16,11 +16,14 @@ Suggested starting values (adjust by format, not hard requirements):
 | Family | Best use | Implementation guidance |
 |---|---|---|
 | Signature hero | Strong map, meaningful chart, collectible or visually unmistakable feature | One oversized actual capture; keep key content safe, optional slight device crop. |
+| Cropped oblique hero | Premium launch or signature product feature | Oversized authentic screen extending beyond a canvas edge; warm neutral, light typography, oblique plane and restrained metallic rim. |
 | Centered classic | Clear setup or everyday action | Straight device; balanced space; short header. |
 | Offset / diagonal | Movement and key workflow | Move device off-center; restrained 3–12° rotation if UI remains readable; never replace real platform UI. |
 | Evidence detail | Metric, pass, timeline, selected card | Deliberate crop from a real screen, optionally paired with a full screen. Mark magnified content if misleading otherwise. |
 | Duo / comparison | Two authentic states or form factors | Two image layers respecting their native ratios; no fake before/after. Use local editor when CLI cannot compose multiple devices. |
 | Quiet closing | Compatibility, trust, privacy or reassurance | One verified claim and simple composition; no fabricated badges. |
+
+For a cropped oblique hero, use the editor's independent skew X/Y, projected width and in-plane rotation. These are affine 2.5D transforms, not a physical 3D device model. Place the screen partly outside the canvas rather than shrinking it. Start with Y skew around -15°, projected width 80%, an optional polished metal edge, and a light or regular headline; select a font with the desired weight/glyph coverage. Review the result at thumbnail size and make sure the visible capture still communicates the app's benefit. The current Chinese Awaybook listing (accessed 29 Dec 2026) uses a light background, large refined typography, and an oversized oblique phone cropped by the right/bottom canvas edges. Apply the composition principle with original copy, spacing, colors and actual source captures.
 
 Rotate a layer only for graphic composition. Orientation of the capture and destination layout are distinct. User may reposition, rescale, rotate, reorder and revise independently. Retain that state in an editable project; avoid rasterizing text/layout until export.
 
