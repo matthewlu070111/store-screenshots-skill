@@ -139,6 +139,37 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
    return formats;
   })()`);
   assert.deepEqual(result,['image/png','image/jpeg','image/webp']);
+  const pano=await evaluate(String.raw`(async()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)};
+   const wait=async(fn)=>{for(let n=0;n<300;n++){if(fn())return;await new Promise(r=>setTimeout(r,20))}throw Error('Panorama timeout: '+$('status').textContent)};
+   $('width').value='400';$('height').value='480';$('panelCount').value='2';$('applySize').click();
+   check(slide().width===800&&slide().height===480&&slide().panels===2,'Panel dimensions');
+   const capture=slide().layers.find(l=>l.type==='image');Object.assign(capture,{x:.5,y:.63,w:.55,h:.65,angle:0,skewX:0,skewY:-12,squeeze:.9});
+   const title=slide().layers.find(l=>l.type==='text');Object.assign(title,{x:.5,y:.13,w:.95,h:.18,copy:'Read across the two screens',fontSize:.06,weight:300});
+   refresh();check($('showSeams').checked,'Visible seam guide');
+   let output=null;download=(blob,name)=>{output={blob,name}};
+   $('format').value='image/png';$('exportMaster').click();await wait(()=>output!==null);
+   const master=await createImageBitmap(output.blob);check(master.width===800&&master.height===480,'Master size');
+   const expected=document.createElement('canvas');expected.width=800;expected.height=480;const ec=expected.getContext('2d');ec.drawImage(master,0,0);master.close();
+   output=null;$('export').click();await wait(()=>output!==null);
+   check(output.blob.type==='application/zip'&&output.name.endsWith('-2-panels.zip'),'Single ZIP export');
+   const bytes=new Uint8Array(await output.blob.arrayBuffer()),d=new DataView(bytes.buffer);let at=0,count=0;
+   while(d.getUint32(at,true)===0x04034b50){
+    const len=d.getUint32(at+18,true),nl=d.getUint16(at+26,true),extra=d.getUint16(at+28,true);
+    const name=new TextDecoder().decode(bytes.slice(at+30,at+30+nl));const off=at+30+nl+extra,data=bytes.slice(off,off+len);
+    check(name.endsWith(String(count+1).padStart(2,'0')+'-400x480.png'),'Panel name: '+name);
+    check(crc32(data)===d.getUint32(at+14,true),'ZIP CRC');
+    const bitmap=await createImageBitmap(new Blob([data],{type:'image/png'}));check(bitmap.width===400&&bitmap.height===480,'Panel size');
+    const c=document.createElement('canvas');c.width=400;c.height=480;const pen=c.getContext('2d');pen.drawImage(bitmap,0,0);bitmap.close();
+    const actual=pen.getImageData(0,0,400,480).data,wanted=ec.getImageData(count*400,0,400,480).data;
+    check(actual.every((v,i)=>v===wanted[i]),'Split panel differs from master pixels');at=off+len;count++;
+   }
+   check(count===2&&d.getUint32(at,true)===0x02014b50,'Two valid continuous panels');
+   const cleaned=sanitizeProject(JSON.parse(JSON.stringify(project)));
+   check(cleaned.slides[1].panels===2&&cleaned.slides[1].width===800,'Panel count roundtrip');
+   return count;
+  })()`);
+  assert.equal(pano,2);
   // Include a separate, reproducible visual-review set in the existing CI demo artifact.
   // Ordinary local tests stay in temporary directories unless explicitly opted in.
   const outputDir=process.env.EDITORIAL_PREVIEW_DIR || (process.env.GITHUB_ACTIONS==='true'?'examples/demo/out/editorial-preview':null);
