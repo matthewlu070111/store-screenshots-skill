@@ -42,7 +42,13 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
   {...text('Light editorial headline','Time to\nfocus.\nSpace to\nbreathe.',.48,.245,.84,.40,.135,'#282926','sans'),weight:300,leading:1.34},
   {...image('Oversized oblique capture',home,d,1.075,.785,1.17),skewX:0,skewY:-17,squeeze:.80,frame:'metal',radius:.10}
  );
- const master={version:1,slides:[a,b,c,d]};
+ const e=slide('05-continuous-panorama',2412,2622,'#f7f4ed');e.panels=2;
+ e.layers.push(
+  {...image('Rear session device',session,e,.777,.627,.78),skewY:-15,squeeze:.80,frame:'metal',radius:.09},
+  {...image('Seam-spanning home device',home,e,.475,.799,1.02),skewY:-17,squeeze:.80,frame:'metal',radius:.09},
+  {...text('One continuous headline','Make time.        Find focus.',.50,.115,.90,.145,.062,'#282926','sans'),weight:300,leading:1.2}
+ );
+ const master={version:1,slides:[a,b,c,d,e]};
  // The master includes only bundled synthetic screenshots.
  await evaluate('(async()=>{const p=sanitizeProject('+JSON.stringify(master)+');'+
   'await Promise.all(p.slides.flatMap(s=>s.layers.filter(l=>l.type==="image").map(l=>loadImage(l.src).promise)));project=p;chooseSlide(p.slides[0].id);return true})()');
@@ -50,16 +56,30 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
  writeFileSync(join(dir,'editorial-project.json'),saved);
  for(let i=0;i<master.slides.length;i++){
   const out=await evaluate('(async()=>{chooseSlide(project.slides['+i+'].id);let output=null;download=(b,n)=>{output={b,n}};'+
-   '$("format").value="image/png";$("export").click();for(let n=0;!output&&n<200;n++)await new Promise(r=>setTimeout(r,20));'+
+   '$("format").value="image/png";$(panels(slide())>1?"exportMaster":"export").click();for(let n=0;!output&&n<300;n++)await new Promise(r=>setTimeout(r,20));'+
    'if(!output)throw Error("Preview export: "+$("status").textContent);'+
    'const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(output.b)});return{data,name:output.n}})()');
   const bytes=Buffer.from(out.data.split(',')[1],'base64');
   if(bytes.readUInt32BE(16)!==master.slides[i].width||bytes.readUInt32BE(20)!==master.slides[i].height)throw Error('Preview dimensions differ');
   writeFileSync(join(dir,master.slides[i].name+'.png'),bytes);
  }
+ // Export the actual panorama as the end user does: one ZIP, two exact crops.
+ const zip=await evaluate('(async()=>{chooseSlide(project.slides[4].id);let output=null;download=(b,n)=>{output={b,n}};'+
+  '$("format").value="image/png";$("export").click();for(let n=0;!output&&n<400;n++)await new Promise(r=>setTimeout(r,20));'+
+  'if(!output||output.b.type!=="application/zip")throw Error("Panorama ZIP: "+$("status").textContent);'+
+  'const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(output.b)});return data})()');
+ const archive=Buffer.from(zip.split(',')[1],'base64');writeFileSync(join(dir,'05-continuous-panorama-panels.zip'),archive);
+ let at=0,i=0;while(archive.readUInt32LE(at)===0x04034b50){const len=archive.readUInt32LE(at+18),n=archive.readUInt16LE(at+26),extra=archive.readUInt16LE(at+28),off=at+30+n+extra,data=archive.subarray(off,off+len);
+  if(data.readUInt32BE(16)!==1206||data.readUInt32BE(20)!==2622)throw Error('Wrong panorama panel dimensions');
+  writeFileSync(join(dir,'06-continuous-panel-'+String(++i).padStart(2,'0')+'.png'),data);at=off+len;
+ }
+ if(i!==2)throw Error('Expected two panel exports');
+ await evaluate('chooseSlide(project.slides[4].id);chooseLayer(slide().layers[1].id);status("One shared canvas, two seamless uploads.");true');
+ const panoShot=await send('Page.captureScreenshot',{format:'png',fromSurface:true},sessionId);
+ writeFileSync(join(dir,'07-panorama-studio.png'),Buffer.from(panoShot.data,'base64'));
  await evaluate('chooseSlide(project.slides[3].id);chooseLayer(slide().layers.at(-1).id);status("Editable demo: position, angle, scale and layer properties.");true');
  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true},sessionId);
  writeFileSync(join(dir,'05-editor-studio.png'),Buffer.from(shot.data,'base64'));
- writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the four PNGs are illustrative design review outputs, not submitted store assets.\n');
- console.log('Editorial preview: 4 verified PNGs, editable project and editor UI screenshot.');
+ writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the five master PNGs and two exact split panels are illustrative design review outputs, not submitted store assets.\n');
+ console.log('Editorial preview: 5 verified master PNGs, two panorama slices, editable project and editor UI screenshots.');
 }
