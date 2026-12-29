@@ -1,0 +1,24 @@
+# Target and format profiles
+
+This is a flexible production matrix, not a substitute for current official store specifications. Before final export, record exact width, height, orientation, file types, count and max bytes for the user's actual listing/device slot. Use console requirements when they differ from these working examples.
+
+| Destination | Working layout | Format strategy |
+|---|---|---|
+| Apple App Store / iPhone, iPad, foldable when supported / Mac | Verified Apple device slot; use matching real capture, not another platform | Opaque PNG preferred, JPEG only if accepted; exact pixels and bounds per [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) |
+| Google Play / Android phone, tablet, foldable, Chromebook when applicable | Phone portrait or landscape, separate tablet/large-screen; 1024×500 feature graphic is separate from screenshots | Verify current [preview asset requirements](https://support.google.com/googleplay/android-developer/answer/9866151) |
+| Huawei AppGallery / HarmonyOS and Android | Separate HarmonyOS and Android captures and target slots, e.g. 1080×1920 as a working mobile canvas; landscape/tablet only if the destination accepts it | Check current AppGallery Connect console and [official documentation](https://developer.huawei.com/consumer/en/) |
+| vivo / OPPO / Tencent / other regional Android stores | Localized target-specific crop; don't assume Google Play dimensions | Verify official console size/count/format before publishing |
+| Desktop / Microsoft Store / macOS / Linux distribution | Matching desktop capture, 16:9 working canvas such as 1920×1080; separate native UI for each OS | Check actual store requirements; website/release notes can use WebP or JPEG when appropriate |
+| Web, release announcement, README | Responsive crops, e.g. 1440×900, 1200×630 or custom | PNG for UI clarity, WebP/JPEG for controlled web compression |
+| Social | 4:5 portrait (1080×1350), square (1080×1080), 9:16 (1080×1920), 16:9 (1920×1080) as working examples | PNG, JPEG or WebP per platform; check safe areas; avoid clipping at preview |
+| Presentation / print / video | Separate source document, PDF or actual video workflow | Editable JSON supports still-image composition; PDF/vector and video require a suitable additional renderer. Never pass off a still frame as a video. |
+
+## Editable project and raster export
+- Import browser-decodable local PNG, JPEG, WebP (and other raster formats where the browser supports decoding). Convert HEIC/AVIF or SVG using a trusted local tool if decoding fails; keep the original. Validate and sanitize vector sources before rasterization. No network URLs are needed.
+- Choose custom width and height for any ratio. Editor starter presets are working canvases; confirm destination mapping before export. Both exact pixel dimensions and file type matter. Opaque background for store images; if alpha is needed for a separate web asset, use a dedicated transparent export workflow. A visually opaque browser PNG may still contain an alpha channel: inspect the actual PNG color type or decoded mode. Where the destination requires RGB, flatten to the intended opaque background and convert to RGB with a trusted local image tool, then recheck pixels and file size. Do not claim that opacity alone is a store-format pass.
+- The editor embeds data URLs in project JSON. Keep the master locally; importing an edited project restores editable layers rather than flattening text. Use trusted input files; do not distribute private capture projects. On an older browser that cannot export WebP, use a supported browser or local converter, then verify MIME. Do not silently save PNG bytes under a WebP/JPEG extension.
+- JPEG/WebP quality is adjustable; compress only until the actual destination's byte limit is met. Inspect small UI text and charts for compression artifacts. Never upscale a weak source to fake detail.
+- For each exported file record path, audience/store, platform, locale, source capture, width, height, MIME, byte count and verification result. For release work use the existing store-screenshots manifest/verification workflow where applicable, or inspect custom outputs separately; do not assert a compliance result based only on the editor's preview.
+
+## Master versus delivery
+Keep a clear distinction: source screenshots (unaltered) + editable project/brief + final raster files. Layout, font, position, crop and rotation should stay editable; exported PNG/JPEG/WebP is a delivery derivative. Recompose on each aspect ratio, not just resize. A browser font may vary by installed system fonts; choose fonts available on all intended machines, then verify every target. Local browser downloads do not upload anything to a store.

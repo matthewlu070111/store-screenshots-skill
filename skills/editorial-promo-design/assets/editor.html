@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editorial Promo Studio · Local Editor</title>
+<style>
+:root{color-scheme:light dark;--bg:#12161a;--panel:#20262b;--ink:#f1f2ef;--muted:#aeb9bf;--line:#39444b;--accent:#b8dcce;--warn:#ffe098}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}h1{font:600 19px/1.2 Georgia,serif;margin:0}header small{color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr) minmax(245px,300px);min-height:calc(100vh - 66px)}
+aside{background:var(--panel);padding:16px;overflow:auto;max-height:calc(100vh - 66px)}aside:first-child{border-right:1px solid var(--line)}aside:last-child{border-left:1px solid var(--line)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin:19px 0 8px}h2:first-child{margin-top:0}
+button,input,select,textarea{font:inherit;max-width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#171c21;color:var(--ink)}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.42;cursor:not-allowed}
+button.primary{background:var(--accent);color:#12251e;border-color:var(--accent);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #80dfff;outline-offset:2px}
+label{display:block;margin:9px 0;color:var(--muted);font-size:12px}label input:not([type=checkbox]),label select,label textarea{display:block;width:100%;margin-top:3px;color:var(--ink)}
+input[type=color]{height:34px;padding:3px}input[type=range]{padding:0;accent-color:var(--accent)}textarea{resize:vertical;min-height:76px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.wide{width:100%}.hint{font-size:12px;color:var(--muted)}
+#stage{min-width:0;min-height:430px;padding:20px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:radial-gradient(ellipse at center,#293238,#12161a 74%)}
+#canvas{display:block;max-width:100%;max-height:calc(100vh - 155px);width:auto;height:auto;box-shadow:0 14px 50px #0009;touch-action:none;cursor:grab;outline:1px solid #596369}#canvas.dragging{cursor:grabbing}
+#status{min-height:1.5em;color:var(--accent);text-align:center;font-size:12px;white-space:pre-wrap}#status.error{color:var(--warn)}
+ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:5px}li button{width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li button[aria-current=true]{border-color:var(--accent);background:#314840}hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#empty{padding:8px 0;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:850px){main{display:flex;flex-direction:column}aside{max-height:none;border:0!important}#stage{min-height:400px;order:-1;padding:14px}#canvas{max-height:55vh}header{padding:12px}h2{margin-top:12px}}
+</style>
+</head>
+<body>
+<header><div><h1>Editorial Promo Studio</h1><small>Local workspace · 本地可编辑宣传图 · no upload</small></div><div class="row"><button id="save">Save project / 保存 JSON</button><button id="load">Open project / 打开</button><input id="projectFile" type="file" accept="application/json,.json" hidden></div></header>
+<main>
+<aside aria-label="Canvas and slides">
+<h2>Slides / 画布</h2><ul id="slides"></ul><div class="row"><button id="addSlide">+ New</button><button id="duplicateSlide">Duplicate</button><button id="removeSlide">Delete</button></div>
+<label>Slide name<input id="slideName" maxlength="80"></label>
+<label>Panel size / 单图尺寸<select id="preset"><option value="">Custom</option><option value="1320,2868">iPhone 6.9 · 1320 × 2868</option><option value="1206,2622">iPhone 6.3 · 1206 × 2622</option><option value="1398,2034">Duo outer · 1398 × 2034</option><option value="2007,2853">Duo inner · 2007 × 2853</option><option value="2064,2752">iPad · 2064 × 2752</option><option value="1080,1920">Android / HarmonyOS · 1080 × 1920</option><option value="1600,2560">Tablet · 1600 × 2560</option><option value="1920,1080">Desktop / wide · 1920 × 1080</option><option value="1440,900">Web · 1440 × 900</option><option value="1024,500">Feature graphic · 1024 × 500</option><option value="1080,1350">Social 4:5 · 1080 × 1350</option><option value="1080,1080">Social 1:1 · 1080 × 1080</option></select></label>
+<div class="grid"><label>Panel width px<input id="width" type="number" min="100" max="8192" step="1"></label><label>Height px<input id="height" type="number" min="100" max="8192" step="1"></label></div>
+<label>Continuous panels / 连续分图<input id="panelCount" type="number" min="1" max="8" step="1" value="1"></label><label><input id="showSeams" type="checkbox" checked> Show panel seams (preview only)</label><div class="row"><button id="applySize">Apply size</button><button id="swap">Swap W / H</button></div>
+<label>Opaque background<input id="background" type="color"></label>
+<p class="hint">Use 1 panel for a normal image, or 2–8 panels for continuous typography and overlapping devices. The entire panorama is edited as one canvas. Confirm each output panel size.</p>
+<hr><h2>Add content / 素材</h2><div class="row"><button id="addImage" class="primary">+ Screenshot</button><button id="addText">+ Text</button><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" multiple hidden></div>
+<p class="hint">Import local, redacted captures. Images retain their real pixels. Drag layers on canvas; scale and rotate in the inspector.</p>
+<h2>Export / 导出</h2><div class="grid"><label>Format<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label>Quality %<input id="quality" type="number" min="10" max="100" value="95"></label></div>
+<button class="primary wide" id="export">Export current slide</button><button class="wide" id="exportMaster" hidden>Export full panorama preview</button><p class="hint" id="exportHint">Store images are opaque. JPEG/WebP: check accepted types and your file-size limit.</p>
+</aside>
+<section id="stage" aria-label="Composition preview"><canvas id="canvas" aria-label="Editable composition; use layer properties for keyboard-accessible changes" tabindex="0"></canvas><div id="status" role="status" aria-live="polite"></div></section>
+<aside aria-label="Layer inspector">
+<h2>Layers / 图层</h2><ul id="layers"></ul><div class="row"><button id="up">↑ Front</button><button id="down">↓ Back</button><button id="duplicateLayer">Duplicate</button><button id="removeLayer">Delete</button></div>
+<p id="empty">Select a layer or add a screenshot / text.</p>
+<fieldset id="inspector" hidden style="border:0;margin:0;padding:0">
+<h2>Transform / 调整</h2><label>Layer name<input id="layerName" maxlength="100"></label>
+<div class="grid"><label>Center X %<input type="number" id="x" min="-100" max="200" step=".1"></label><label>Center Y %<input type="number" id="y" min="-100" max="200" step=".1"></label><label>Box width %<input type="number" id="w" min="1" max="300" step=".1"></label><label>Box height %<input type="number" id="h" min="1" max="300" step=".1"></label></div>
+<div class="row"><button id="smaller">− Scale</button><button id="larger">+ Scale</button><button id="center">Center</button></div>
+<label>Rotation ° / 旋转<input id="angle" type="number" min="-360" max="360" step="1"></label>
+<div class="row"><button id="rotateLeft">↶ 90°</button><button id="rotateRight">↷ 90°</button><button id="resetAngle">Reset</button></div>
+<div id="imageOptions"><h2>Oblique view / 斜透视</h2><div class="grid"><label>Skew X °<input id="skewX" type="number" min="-35" max="35" step=".1"></label><label>Skew Y °<input id="skewY" type="number" min="-35" max="35" step=".1"></label></div><label>Projected width %<input id="squeeze" type="number" min="35" max="100" step="1"></label><button id="resetView" type="button">Reset oblique view</button><button id="frontView" type="button">Front view / 正视</button><p class="hint">2.5D projection: keep the original capture intact; tilt its plane, narrow the projected width, and crop outside the canvas.</p><label>Image fit<select id="fit"><option value="contain">Contain (preserve entire capture)</option><option value="cover">Cover (crop to box)</option></select></label><label>Frame<select id="frame"><option value="none">None</option><option value="bezel">Generic device bezel</option><option value="metal">Polished metal edge</option><optgroup label="Illustrative device families"><option value="iphone">iPhone style</option><option value="pixel">Pixel style</option><option value="duo-outer">iPhone Duo style · outer</option><option value="duo-inner">iPhone Duo style · inner</option><option value="ipad">iPad style</option><option value="huawei">Huawei phone style</option></optgroup></select></label><div id="deviceOptions" hidden><label>Body finish<input id="finish" type="color"></label><label>Side depth % (− left / + right)<input id="depth" type="number" min="-10" max="10" step=".1"></label><label>Camera cutout<select id="cutout"><option value="none">None (preserve capture)</option><option value="pill">Center pill</option><option value="hole">Center punch-hole</option><option value="left-hole">Left punch-hole</option><option value="right-hole">Right punch-hole</option></select></label><div id="duoRatioOptions" hidden><label>Duo display orientation<select id="duoOrientation"><option value="auto">Match screenshot orientation</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label><button id="matchDuo" type="button">Match Duo display ratio</button><p id="duoRatioHint" class="hint"></p></div><label id="creaseLabel" hidden><input id="crease" type="checkbox"> Subtle folding crease</label><p class="hint">Original illustrative frames, not exact manufacturer models. Add camera or crease only when it matches the real device and does not cover UI. Use a native capture aspect ratio.</p></div><label>Corner radius % of box<input id="radius" type="number" min="0" max="30" step=".5"></label><div class="row"><button id="natural">Fit native ratio</button><button id="replace">Replace image</button><input id="replaceFile" hidden type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif"></div></div>
+<div id="textOptions" hidden><label>Copy / 文案<textarea id="copy" maxlength="2000"></textarea></label><label>Font<select id="font"><option value="serif">Editorial serif</option><option value="sans">System sans</option><option value="mono">Monospace</option></select></label><div class="grid"><label>Size % of width<input id="fontSize" type="number" min="1" max="40" step=".1"></label><label>Color<input id="textColor" type="color"></label></div><div class="grid"><label>Font weight<select id="weight"><option value="300">Light</option><option value="400">Regular</option><option value="600">Semibold</option><option value="700">Bold</option></select></label><label>Line height %<input id="leading" type="number" min="90" max="200" step="1"></label></div><label>Align<select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label></div>
+<p class="hint">Arrow keys on canvas nudge the selected layer. Shift + arrow for larger movement. The selection outline is never exported.</p>
+</fieldset>
+</aside>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), clone=v=>JSON.parse(JSON.stringify(v)), clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const num=(v,d,a,b)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
+const color=(v,d)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:d;
+const text=(v,d,n=2000)=>typeof v==='string'?v.slice(0,n):d;
+const validPanels=(w,p)=>Number.isInteger(p)&&p>=1&&p<=8&&w%p===0&&w/p>=100;
+const panels=s=>s.panels??1;
+const validSize=(w,h)=>Number.isInteger(w)&&Number.isInteger(h)&&w>=100&&h>=100&&w<=8192&&h<=8192&&w*h<=40000000;
+const raster=/^data:image\/(?:png|jpeg|webp|avif|gif);base64,[A-Za-z0-9+/=\r\n]+$/;
+const FRAME_PRESETS=Object.freeze({
+ iphone:{name:'iPhone style',radius:.085,bezel:.022,rim:.01,finish:'#929490',depth:.026,buttons:'both',satin:false},
+ pixel:{name:'Pixel style',radius:.060,bezel:.025,rim:.009,finish:'#a4a69d',depth:.025,buttons:'right',satin:true},
+ 'duo-outer':{name:'iPhone Duo style outer',radius:.105,bezel:.019,rim:.012,finish:'#a6a8a7',depth:.052,buttons:'right',hinge:'left',satin:false},
+ 'duo-inner':{name:'iPhone Duo style inner',radius:.055,bezel:.018,rim:.009,finish:'#8b9294',depth:.022,buttons:'right',hinge:'center',satin:false},
+ ipad:{name:'iPad style',radius:.033,bezel:.040,rim:.010,finish:'#92989b',depth:.020,buttons:'tablet',satin:true},
+ huawei:{name:'Huawei phone style',radius:.050,bezel:.016,rim:.009,finish:'#8d927c',depth:.030,buttons:'right',satin:false}
+});
+const isDeviceFrame=f=>typeof f==='string'&&Object.hasOwn(FRAME_PRESETS,f);
+const isDuo=f=>f==='duo-outer'||f==='duo-inner';
+// Physical display pixels, not App Store artwork dimensions; Apple tech specs.
+function duoDisplayRatio(frame,landscape=false){const portrait=frame==='duo-outer'?1398/2034:1878/2670;return landscape?1/portrait:portrait}
+function duoLandscape(l,choice='auto'){if(choice!=='auto')return choice==='landscape';const im=cache.get(l.src)?.image;return im?im.naturalWidth>im.naturalHeight:l.w*slide().width>l.h*slide().height}
+function fitDuoRatio(l,s,orientation='auto'){const ratio=duoDisplayRatio(l.frame,duoLandscape(l,orientation)),nw=l.h*s.height*ratio/s.width;if(nw>3){l.w=3;l.h=3*s.width/(ratio*s.height)}else if(nw<.01){l.w=.01;l.h=.01*s.width/(ratio*s.height)}else l.w=nw;l.fit='contain'}
+function duoShape(frame,w,h,r){if(frame!=='duo-outer')return r;const q=r*.10;return w>h?[q,q,r,r]:[q,r,r,q]}
+const FONT={serif:'Georgia, "Noto Serif CJK SC", "Songti SC", serif',sans:'system-ui, "PingFang SC", "Noto Sans CJK SC", sans-serif',mono:'ui-monospace, monospace'};
+function newSlide(name='Untitled slide',width=1320,height=2868){return{id:uid(),name,width,height,panels:1,background:'#eae9e5',layers:[]}}
+function newText(copy='Your story starts here'){return{id:uid(),type:'text',name:'Headline',x:.5,y:.16,w:.84,h:.24,angle:0,copy,font:'serif',fontSize:.085,color:'#1e2529',align:'center'}}
+function makeDefault(){const s=newSlide('01 — Hero');s.layers.push(newText());return{version:1,slides:[s]}}
+let project=makeDefault(), slideId=project.slides[0].id, layerId=project.slides[0].layers[0].id, drag=null;
+const cache=new Map(), canvas=$('canvas'), ctx=canvas.getContext('2d',{alpha:false});
+function slide(){return project.slides.find(s=>s.id===slideId)||project.slides[0]}
+function layer(){return slide().layers.find(l=>l.id===layerId)}
+function status(message,bad=false){$('status').textContent=message;$('status').classList.toggle('error',bad)}
+function on(id,event,fn){$(id).addEventListener(event,fn)}
+function chooseLayer(id){layerId=id;refresh()}
+function chooseSlide(id){slideId=id;layerId=slide().layers.at(-1)?.id||null;refresh()}
+function sanitizeProject(raw){
+ if(!raw||raw.version!==1||!Array.isArray(raw.slides)||raw.slides.length<1||raw.slides.length>50)throw Error('Invalid project or slide count (1–50).');
+ const slides=raw.slides.map(s=>{
+  if(!s||!validSize(s.width,s.height)||!validPanels(s.width,s.panels??1)||!Array.isArray(s.layers)||s.layers.length>60)throw Error('Invalid canvas size or more than 60 layers.');
+  return{id:uid(),name:text(s.name,'Slide',80),width:s.width,height:s.height,panels:s.panels??1,background:color(s.background,'#eae9e5'),layers:s.layers.map(l=>{
+   if(!l||!['image','text'].includes(l.type))throw Error('Unsupported layer.');
+   let base={id:uid(),type:l.type,name:text(l.name,l.type,100),x:num(l.x,.5,-1,2),y:num(l.y,.5,-1,2),w:num(l.w,.7,.01,3),h:num(l.h,.7,.01,3),angle:num(l.angle,0,-360,360)};
+   if(l.type==='image'){if(typeof l.src!=='string'||l.src.length>40000000||!raster.test(l.src))throw Error('Image must be an embedded raster.');return{...base,src:l.src,fit:l.fit==='cover'?'cover':'contain',frame:['bezel','metal'].includes(l.frame)||isDeviceFrame(l.frame)?l.frame:'none',finish:color(l.finish,FRAME_PRESETS[l.frame]?.finish??'#919393'),depth:num(l.depth,FRAME_PRESETS[l.frame]?.depth??0,-.1,.1),cutout:['pill','hole','left-hole','right-hole'].includes(l.cutout)?l.cutout:'none',crease:l.crease===true,skewX:num(l.skewX,0,-35,35),skewY:num(l.skewY,0,-35,35),squeeze:num(l.squeeze,1,.35,1),radius:num(l.radius,.025,0,.3)}}
+   return{...base,copy:text(l.copy,'',2000),font:Object.hasOwn(FONT,l.font)?l.font:'serif',fontSize:num(l.fontSize,.07,.01,.4),weight:[300,400,600,700].includes(l.weight)?l.weight:600,leading:num(l.leading,1.22,.9,2),color:color(l.color,'#1e2529'),align:['left','center','right'].includes(l.align)?l.align:'center'};
+  })};
+ });return{version:1,slides};
+}
+function loadImage(src){if(cache.has(src))return cache.get(src);const promise=new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(Error('Unable to decode image.'));im.src=src});const record={promise,image:null};cache.set(src,record);promise.then(i=>{record.image=i;render()},()=>cache.delete(src));return record}
+function imageFile(file){return new Promise((resolve,reject)=>{if(!file||file.size>28*1024*1024||!/^image\/(?:png|jpeg|webp|avif|gif)$/.test(file.type))return reject(Error('Choose a supported local raster image under 28 MB.'));const reader=new FileReader();reader.onerror=()=>reject(Error('Unable to read image.'));reader.onload=()=>{if(!raster.test(String(reader.result)))return reject(Error('Unsupported file.'));resolve(String(reader.result))};reader.readAsDataURL(file)})}
+function scaledNative(im,s,w=.78){const h=w*s.width*im.naturalHeight/(im.naturalWidth*s.height);return h>.73?{w:w*.73/h,h:.73}:{w,h}}
+async function makeImage(file){const src=await imageFile(file);const im=await loadImage(src).promise;let s=slide();return{id:uid(),type:'image',name:file.name.slice(0,100),src,x:.5,y:.60,...scaledNative(im,s),angle:0,fit:'contain',frame:'bezel',radius:.025}}
+function rounded(c,x,y,w,h,r){const limit=v=>Math.max(0,Math.min(v,w/2,h/2));c.beginPath();c.roundRect(x,y,w,h,Array.isArray(r)?r.map(limit):limit(r));}
+function cropRect(i,w,h,fit){
+ if(fit==='cover'){let r=Math.max(w/i.naturalWidth,h/i.naturalHeight);const dw=i.naturalWidth*r,dh=i.naturalHeight*r;return{x:(w-dw)/2,y:(h-dh)/2,w:dw,h:dh}}
+ let r=Math.min(w/i.naturalWidth,h/i.naturalHeight);const dw=i.naturalWidth*r,dh=i.naturalHeight*r;return{x:(w-dw)/2,y:(h-dh)/2,w:dw,h:dh}
+}
+function wrap(c,str,max){const out=[];for(const para of str.split('\n')){if(!para){out.push('');continue}let line='';const tokens=para.match(/\s+|[^\s\u2e80-\u9fff\uac00-\ud7af]+|[\u2e80-\u9fff\uac00-\ud7af]/gu)||[];for(const token of tokens){if(line&&c.measureText(line+token).width>max){out.push(line.trimEnd());line=token.trimStart()}else line+=token;while(line&&c.measureText(line).width>max){let k=1,chars=Array.from(line);while(k<chars.length&&c.measureText(chars.slice(0,k+1).join('')).width<=max)k++;out.push(chars.slice(0,k).join(''));line=chars.slice(k).join('')}}out.push(line.trimEnd())}return out}
+function oblique(l){const sx=l.type==='image'?(l.squeeze??1):1;const a=l.type==='image'?Math.tan((l.skewX??0)*Math.PI/180):0,b=l.type==='image'?Math.tan((l.skewY??0)*Math.PI/180):0;return{a:sx,b:b*sx,c:a,d:1}}
+function layerTransform(c,l,W,H){const m=oblique(l);c.translate(l.x*W,l.y*H);c.rotate(l.angle*Math.PI/180);c.transform(m.a,m.b,m.c,m.d,0,0)}
+// Editable, procedural device shells. No manufacturer logos, renders or product assets.
+function mixHex(hex,t){const n=parseInt(hex.slice(1),16),rgb=[n>>16,(n>>8)&255,n&255];return 'rgb('+rgb.map(v=>Math.round(t>=0?v+(255-v)*t:v*(1+t))).join(',')+')'}
+function solidRound(c,x,y,w,h,r,fill){c.fillStyle=fill;rounded(c,x,y,w,h,r);c.fill()}
+function deviceShell(c,l,w,h,r){
+ const p=FRAME_PRESETS[l.frame],u=Math.min(w,h),bezel=u*p.bezel,rim=u*p.rim,b=bezel+rim;
+ const x=-w/2-b,y=-h/2-b,ww=w+2*b,hh=h+2*b,rr=r+b,shape=z=>duoShape(l.frame,w,h,z);
+ const finish=l.finish??p.finish,dx=(l.depth??p.depth)*u,dy=-Math.abs(dx)*.18;
+ const g=c.createLinearGradient(x+Math.min(0,dx),0,x+ww+Math.max(0,dx),0);
+ [[0,-.52],[.08,p.satin?.1:.62],[.25,-.1],[.58,.20],[.85,-.24],[.95,p.satin?.18:.72],[1,-.6]].forEach(([q,t])=>g.addColorStop(q,mixHex(finish,t)));
+ c.save();c.shadowBlur=u*.026;c.shadowOffsetY=u*.018;c.shadowColor='#0005';
+ solidRound(c,x+Math.min(dx,0),y+dy,ww+Math.abs(dx),hh-dy,shape(rr),g);c.restore();
+ // Visible side rail, anodized highlights and a narrow front glass rim.
+ if(Math.abs(dx)>u*.005){const sx=dx>0?x+ww:x+dx,sw=Math.abs(dx);const rail=c.createLinearGradient(sx,0,sx+sw,0);
+  rail.addColorStop(0,mixHex(finish,dx>0?-.55:.17));rail.addColorStop(.35,mixHex(finish,p.satin?-.08:.36));rail.addColorStop(.8,mixHex(finish,-.22));rail.addColorStop(1,mixHex(finish,-.48));
+  c.save();rounded(c,x+Math.min(dx,0),y+dy,ww+Math.abs(dx),hh-dy,shape(rr));c.clip();c.fillStyle=rail;c.fillRect(sx,y+dy,sw,hh-dy);
+  c.fillStyle=mixHex(finish,.55);for(const yy of [y+hh*.15,y+hh*.85])c.fillRect(sx,yy,sw,Math.max(1,u*.0025));c.restore();
+  // Side key markings follow the visible rail; no UI pixels are touched.
+  const btnX=sx+sw*.23,btnW=Math.max(u*.002,sw*.54),btnR=btnW/2;
+  for(const [pos,len] of p.buttons==='tablet'?[[.15,.07]]:p.buttons==='both'?[[.28,.105],[.44,.075]]:[[.24,.08],[.37,.12]])solidRound(c,btnX,y+hh*pos,btnW,hh*len,btnR,mixHex(finish,-.32));
+ }
+ solidRound(c,x,y,ww,hh,shape(rr),g);
+ // Duo's folded hinge stays within the continuous enclosure, with a nearly
+ // square hinge-side edge. The unfolded spine is internal, not a left tab.
+ if(p.hinge==='left'){c.save();rounded(c,x,y,ww,hh,shape(rr));c.clip();const hw=u*.009;c.fillStyle=mixHex(finish,-.40);if(w>h)c.fillRect(x,y,ww,hw);else c.fillRect(x,y,hw,hh);c.restore()}
+ if(p.hinge==='center'){c.save();rounded(c,x,y,ww,hh,shape(rr));c.clip();c.fillStyle=mixHex(finish,-.28);const line=Math.max(1,u*.002);if(w>h){c.fillRect(-line/2,y,line,b);c.fillRect(-line/2,h/2,line,b)}else{c.fillRect(x,-line/2,b,line);c.fillRect(w/2,-line/2,b,line)}c.restore()}
+ solidRound(c,-w/2-bezel,-h/2-bezel,w+bezel*2,h+bezel*2,shape(r+bezel),'#111314');
+ // In front-on views buttons peek outside the side, not into the display.
+ if(Math.abs(dx)<=u*.005){const bw=u*.006,bx=x+ww-bw*.25;for(const [pos,len] of p.buttons==='tablet'?[[.15,.06]]:[[.24,.08],[.37,.12]])solidRound(c,bx,y+hh*pos,bw,hh*len,bw*.35,mixHex(finish,-.24));}
+}
+function deviceOptics(c,l,w,h){const u=Math.min(w,h),cy=-h/2+u*.048;
+ if(l.crease&&l.frame==='duo-inner'){const d=u*.012,vertical=w>h,g=vertical?c.createLinearGradient(-d,0,d,0):c.createLinearGradient(0,-d,0,d);g.addColorStop(0,'#0000');g.addColorStop(.4,'rgba(0,0,0,.025)');g.addColorStop(.58,'rgba(255,255,255,.035)');g.addColorStop(1,'#0000');c.fillStyle=g;if(vertical)c.fillRect(-d,-h/2,d*2,h);else c.fillRect(-w/2,-d,w,d*2)}
+ if(l.cutout==='pill'){const cw=u*.22,ch=u*.053;solidRound(c,-cw/2,cy-ch/2,cw,ch,ch/2,'#08090a');c.fillStyle='#202f3c';c.beginPath();c.arc(cw*.32,cy,ch*.19,0,Math.PI*2);c.fill()}
+ else if(['hole','left-hole','right-hole'].includes(l.cutout)){const cx=l.cutout==='left-hole'?-w/2+u*.075:l.cutout==='right-hole'?w/2-u*.085:0,cr=u*(l.frame==='duo-outer'?.021:.018);c.fillStyle='#0b0d11';c.beginPath();c.arc(cx,cy,cr,0,Math.PI*2);c.fill();c.fillStyle='#263d50';c.beginPath();c.arc(cx-cr*.13,cy-cr*.10,cr*.36,0,Math.PI*2);c.fill()}
+}
+function paint(c,s,selected=null){
+ const W=s.width,H=s.height,U=W/panels(s);c.save();c.fillStyle=s.background;c.fillRect(0,0,W,H);
+ for(const l of s.layers){const w=l.w*W,h=l.h*H;c.save();layerTransform(c,l,W,H);
+ if(l.type==='image'){const im=cache.get(l.src)?.image;if(im){const r=l.radius*Math.min(w,h);if(isDeviceFrame(l.frame))deviceShell(c,l,w,h,r);else if(l.frame!=='none'){c.shadowBlur=U*.016;c.shadowOffsetY=U*.008;c.shadowColor='#0006';c.fillStyle='#17191b';rounded(c,-w/2-U*.006,-h/2-U*.006,w+U*.012,h+U*.012,r+U*.006);c.fill();c.shadowBlur=0;c.shadowOffsetY=0;if(l.frame==='metal'){const rim=U*.011,edge=c.createLinearGradient(-w/2,0,w/2,0);edge.addColorStop(0,'#3a3d3e');edge.addColorStop(.08,'#c8cac9');edge.addColorStop(.18,'#777a7c');edge.addColorStop(.82,'#929595');edge.addColorStop(.96,'#eeeeeb');edge.addColorStop(1,'#4b4d4f');c.fillStyle=edge;rounded(c,-w/2-rim,-h/2-rim,w+rim*2,h+rim*2,r+rim);c.fill();c.fillStyle='#141515';rounded(c,-w/2-rim*.65,-h/2-rim*.65,w+rim*1.3,h+rim*1.3,r+rim*.65);c.fill()}}rounded(c,-w/2,-h/2,w,h,duoShape(l.frame,w,h,r));c.clip();c.fillStyle=l.frame!=='none'?'#17191b':s.background;c.fillRect(-w/2,-h/2,w,h);const b=cropRect(im,w,h,l.fit);c.drawImage(im,-w/2+b.x,-h/2+b.y,b.w,b.h);if(isDeviceFrame(l.frame))deviceOptics(c,l,w,h)}}
+ else{const fs=l.fontSize*W;c.font=(l.weight??600)+' '+fs+'px '+FONT[l.font];c.fillStyle=l.color;c.textAlign=l.align;c.textBaseline='top';const lines=wrap(c,l.copy,w),lh=fs*(l.leading??1.22);const xx=l.align==='left'?-w/2:l.align==='right'?w/2:0;let yy=-h/2;for(const line of lines){c.fillText(line,xx,yy);yy+=lh}}
+ c.restore()}
+ if(selected){const l=s.layers.find(x=>x.id===selected);if(l){c.save();layerTransform(c,l,W,H);c.strokeStyle='#00c9de';c.lineWidth=Math.max(2,W/500);c.setLineDash([W*.006,W*.004]);c.strokeRect(-l.w*W/2,-l.h*H/2,l.w*W,l.h*H);c.restore()}}
+ c.restore();
+}
+function render(){const s=slide();if(canvas.width!==s.width)canvas.width=s.width;if(canvas.height!==s.height)canvas.height=s.height;paint(ctx,s,layerId);if(panels(s)>1&&$('showSeams').checked){ctx.save();ctx.lineWidth=Math.max(2,s.width/650);ctx.setLineDash([s.width/100,s.width/150]);ctx.strokeStyle='#137f9b';for(let i=1;i<panels(s);i++){const x=s.width*i/panels(s);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,s.height);ctx.stroke()}ctx.restore()}}
+function list(id,items,selected,select,label){const list=$(id);list.replaceChildren();for(const it of items){const li=document.createElement('li'),b=document.createElement('button');b.textContent=label(it);b.setAttribute('aria-current',String(it.id===selected));b.addEventListener('click',()=>select(it.id));li.append(b);list.append(li)}}
+function fillInspector(){const l=layer();$('inspector').hidden=!l;$('empty').hidden=!!l;for(const id of ['up','down','duplicateLayer','removeLayer'])$(id).disabled=!l;if(!l)return;$('layerName').value=l.name;for(const key of ['x','y','w','h'])$(key).value=(l[key]*100).toFixed(1);$('angle').value=l.angle;$('imageOptions').hidden=l.type!=='image';$('textOptions').hidden=l.type!=='text';if(l.type==='image'){$('fit').value=l.fit;$('frame').value=l.frame;$('deviceOptions').hidden=!isDeviceFrame(l.frame);$('finish').value=l.finish??FRAME_PRESETS[l.frame]?.finish??'#919393';$('depth').value=(l.depth??FRAME_PRESETS[l.frame]?.depth??0)*100;$('cutout').value=l.cutout??'none';$('duoRatioOptions').hidden=!isDuo(l.frame);if(isDuo(l.frame)){const im=cache.get(l.src)?.image,ratio=duoDisplayRatio(l.frame,duoLandscape(l,$('duoOrientation').value));const mismatch=im&&Math.abs((im.naturalWidth/im.naturalHeight)/ratio-1)>.035;$('duoRatioHint').textContent=mismatch?'Capture ratio differs from the Duo display; contain avoids stretching. Replace with a native Duo capture for final artwork.':'Match native display proportions; use a matching capture for final artwork.';}$('creaseLabel').hidden=l.frame!=='duo-inner';$('crease').checked=l.crease===true;$('radius').value=l.radius*100;$('skewX').value=l.skewX??0;$('skewY').value=l.skewY??0;$('squeeze').value=(l.squeeze??1)*100}else{$('copy').value=l.copy;$('font').value=l.font;$('fontSize').value=l.fontSize*100;$('weight').value=l.weight??600;$('leading').value=(l.leading??1.22)*100;$('textColor').value=l.color;$('align').value=l.align}}
+function refresh(){const s=slide();$('slideName').value=s.name;$('width').value=s.width/panels(s);$('height').value=s.height;$('panelCount').value=panels(s);$('exportMaster').hidden=panels(s)===1;$('export').textContent=panels(s)>1?'Export panels as ZIP':'Export current slide';$('background').value=s.background;const p=s.width/panels(s)+','+s.height;$('preset').value=Array.from($('preset').options).some(o=>o.value===p)?p:'';$('removeSlide').disabled=project.slides.length<=1;list('slides',project.slides,slideId,chooseSlide,i=>i.name+' · '+(panels(i)>1?panels(i)+' × ':'')+(i.width/panels(i))+'×'+i.height);list('layers',[...s.layers].reverse(),layerId,chooseLayer,i=>(i.type==='image'?'▧ ':'T ')+i.name);fillInspector();render()}
+function mutate(fn){const l=layer();if(l){fn(l);fillInspector();render()}}
+function size(w,h,p=panels(slide())){const total=w*p;if(!Number.isInteger(w)||!validSize(total,h)||!validPanels(total,p)){status('Each panel must be at least 100 px; total canvas max 8192 px per side and 40 megapixels, 1–8 panels.',true);return}const s=slide();if(p!==panels(s)){const ratio=s.width/total;for(const l of s.layers){l.x=clamp(l.x*ratio,-1,2);l.w=clamp(l.w*ratio,.01,3);if(l.type==='text')l.fontSize=clamp(l.fontSize*ratio,.01,.4)}}Object.assign(s,{width:total,height:h,panels:p});refresh();status(p>1?'Continuous canvas: '+p+' panels × '+w+' × '+h+' px. Edit across the seam; guides are not exported.':'Canvas resized. Review every layer for the new aspect ratio.')}
+function addLayer(l){if(slide().layers.length>=60){status('Maximum 60 layers per slide.',true);return}slide().layers.push(l);layerId=l.id;refresh()}
+function moveLayer(delta){const s=slide(),i=s.layers.findIndex(x=>x.id===layerId),j=i+delta;if(i<0||j<0||j>=s.layers.length)return;[s.layers[i],s.layers[j]]=[s.layers[j],s.layers[i]];refresh()}
+function cleanName(s){return s.replace(/[^\p{L}\p{N}_.-]+/gu,'-').slice(0,80)||'slide'}
+function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height}}
+function hit(p,l,s){const dx=p.x-l.x*s.width,dy=p.y-l.y*s.height,a=-l.angle*Math.PI/180,x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a);const m=oblique(l),det=m.a*m.d-m.b*m.c,u=(m.d*x-m.c*y)/det,v=(-m.b*x+m.a*y)/det;return Math.abs(u)<=l.w*s.width/2&&Math.abs(v)<=l.h*s.height/2}
+on('canvas','pointerdown',e=>{if(e.button!==0)return;const p=point(e),s=slide(),l=[...s.layers].reverse().find(x=>hit(p,x,s));chooseLayer(l?.id||null);if(l){drag={id:l.id,slide:s.id,pointer:e.pointerId,dx:p.x-l.x*s.width,dy:p.y-l.y*s.height};canvas.setPointerCapture(e.pointerId);canvas.classList.add('dragging')}});
+on('canvas','pointermove',e=>{if(!drag||drag.pointer!==e.pointerId||slide().id!==drag.slide)return;const p=point(e),l=slide().layers.find(x=>x.id===drag.id);if(l){l.x=clamp((p.x-drag.dx)/canvas.width,-1,2);l.y=clamp((p.y-drag.dy)/canvas.height,-1,2);fillInspector();render()}});
+function endDrag(e){if(drag&&drag.pointer===e.pointerId){drag=null;canvas.classList.remove('dragging')}}on('canvas','pointerup',endDrag);on('canvas','pointercancel',endDrag);on('canvas','lostpointercapture',endDrag);
+on('canvas','keydown',e=>{if(!layer()||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const d=e.shiftKey?.02:.005;mutate(l=>{if(e.key==='ArrowLeft')l.x=clamp(l.x-d,-1,2);if(e.key==='ArrowRight')l.x=clamp(l.x+d,-1,2);if(e.key==='ArrowUp')l.y=clamp(l.y-d,-1,2);if(e.key==='ArrowDown')l.y=clamp(l.y+d,-1,2)})});
+on('addSlide','click',()=>{if(project.slides.length>=50)return status('Maximum 50 slides.',true);const s=slide(),n=newSlide('Slide '+(project.slides.length+1),s.width/panels(s),s.height);n.background=s.background;project.slides.push(n);chooseSlide(n.id)});
+on('duplicateSlide','click',()=>{if(project.slides.length>=50)return status('Maximum 50 slides.',true);const s=clone(slide());s.id=uid();s.name+=' copy';for(const l of s.layers)l.id=uid();project.slides.push(s);chooseSlide(s.id)});
+on('removeSlide','click',()=>{if(project.slides.length<2)return;project.slides=project.slides.filter(s=>s.id!==slideId);chooseSlide(project.slides[0].id)});
+on('slideName','change',()=>{slide().name=$('slideName').value.trim()||'Untitled';refresh()});
+on('preset','change',()=>{if($('preset').value)size(...$('preset').value.split(',').map(Number))});
+on('applySize','click',()=>size(Number($('width').value),Number($('height').value),Number($('panelCount').value)));
+on('swap','click',()=>size(slide().height,slide().width/panels(slide())));
+on('showSeams','change',render);
+on('background','input',()=>{slide().background=$('background').value;render()});
+on('addText','click',()=>addLayer(newText('A clear product benefit')));
+on('addImage','click',()=>$('imageFile').click());
+on('imageFile','change',async()=>{try{const files=Array.from($('imageFile').files);for(const f of files) addLayer(await makeImage(f));status('Imported '+files.length+' capture(s).')}catch(e){status(e.message,true)}finally{$('imageFile').value=''}});
+on('up','click',()=>moveLayer(1));on('down','click',()=>moveLayer(-1));
+on('removeLayer','click',()=>{slide().layers=slide().layers.filter(l=>l.id!==layerId);layerId=slide().layers.at(-1)?.id||null;refresh()});
+on('duplicateLayer','click',()=>{if(layer()){const l=clone(layer());l.id=uid();l.name+=' copy';l.x=clamp(l.x+.03,-1,2);l.y=clamp(l.y+.03,-1,2);addLayer(l)}});
+on('layerName','change',()=>{if(layer()){layer().name=$('layerName').value.trim()||layer().type;refresh()}});
+for(const k of ['x','y','w','h','radius','fontSize','angle','skewX','skewY','squeeze','leading','depth'])on(k,'change',()=>mutate(l=>{let n=Number($(k).value);if(!Number.isFinite(n)||$(k).value==='')return;const min=Number($(k).min),max=Number($(k).max);l[k]=clamp(n,min,max)/(['angle','skewX','skewY'].includes(k)?1:100)}));
+on('weight','change',()=>mutate(l=>{l.weight=Number($('weight').value)}));on('resetView','click',()=>mutate(l=>{l.skewX=0;l.skewY=0;l.squeeze=1}));
+on('frontView','click',()=>mutate(l=>{if(l.type!=='image')return;Object.assign(l,{angle:0,skewX:0,skewY:0,squeeze:1,depth:0});status('Front view: no tilt, rotation or side depth.')}));
+on('frame','change',()=>mutate(l=>{l.frame=$('frame').value;if(isDeviceFrame(l.frame)){const p=FRAME_PRESETS[l.frame];Object.assign(l,{radius:p.radius,finish:p.finish,depth:p.depth,cutout:'none',crease:false});if(isDuo(l.frame))fitDuoRatio(l,slide(),$('duoOrientation').value)}}));
+on('duoOrientation','change',()=>fillInspector());on('matchDuo','click',()=>mutate(l=>{if(isDuo(l.frame))fitDuoRatio(l,slide(),$('duoOrientation').value)}));
+on('finish','input',()=>{if(layer()?.type==='image'){layer().finish=$('finish').value;render()}});on('crease','change',()=>mutate(l=>{l.crease=$('crease').checked}));
+for(const k of ['fit','font','align','cutout'])on(k,'change',()=>mutate(l=>{l[k]=$(k).value}));
+on('textColor','input',()=>{if(layer()?.type==='text'){layer().color=$('textColor').value;render()}});
+on('copy','input',()=>{if(layer()?.type==='text'){layer().copy=$('copy').value;render()}});
+for(const [id,m] of [['smaller',.9],['larger',1.1]])on(id,'click',()=>mutate(l=>{l.w=clamp(l.w*m,.01,3);l.h=clamp(l.h*m,.01,3);if(l.type==='text')l.fontSize=clamp(l.fontSize*m,.01,.4)}));
+on('center','click',()=>mutate(l=>{l.x=.5;l.y=.5}));
+function rotate(d){mutate(l=>{l.angle=((l.angle+d+180)%360+360)%360-180})}
+on('rotateLeft','click',()=>rotate(-90));on('rotateRight','click',()=>rotate(90));on('resetAngle','click',()=>mutate(l=>l.angle=0));
+on('natural','click',()=>mutate(l=>{const im=cache.get(l.src)?.image;if(im)Object.assign(l,scaledNative(im,slide(),l.w))}));
+on('replace','click',()=>$('replaceFile').click());
+on('replaceFile','change',async()=>{const l=layer();try{if(!l||l.type!=='image')return;const src=await imageFile($('replaceFile').files[0]);await loadImage(src).promise;l.src=src;refresh();status('Image replaced; transform retained.')}catch(e){status(e.message,true)}finally{$('replaceFile').value=''}});
+on('save','click',()=>{download(new Blob([JSON.stringify(project)],{type:'application/json'}),'editorial-promo-project.json');status('Saved editable project locally.')});
+on('load','click',()=>$('projectFile').click());
+on('projectFile','change',async()=>{try{const f=$('projectFile').files[0];if(!f)return;if(f.size>150*1024*1024)throw Error('Project must be under 150 MB.');const next=sanitizeProject(JSON.parse(await f.text()));const images=next.slides.flatMap(s=>s.layers.filter(l=>l.type==='image').map(l=>l.src));await Promise.all([...new Set(images)].map(src=>loadImage(src).promise));project=next;chooseSlide(next.slides[0].id);status('Restored editable project.')}catch(e){status(e.message,true)}finally{$('projectFile').value=''}});
+// Minimal dependency-free ZIP (stored, UTF-8 names, CRC32). One download avoids
+// browser multi-download restrictions. Each image is independently store-ready.
+const crcTable=Uint32Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);return c>>>0});
+function crc32(data){let c=0xffffffff;for(const b of data)c=crcTable[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0}
+async function zipFiles(entries){
+ const local=[],central=[];let offset=0,centralSize=0;
+ for(const entry of entries){const name=new TextEncoder().encode(entry.name),data=new Uint8Array(await entry.blob.arrayBuffer()),crc=crc32(data);
+  const l=new Uint8Array(30+name.length),v=new DataView(l.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint16(12,0x21,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);l.set(name,30);
+  const c=new Uint8Array(46+name.length),d=new DataView(c.buffer);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint16(14,0x21,true);d.setUint32(16,crc,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,name.length,true);d.setUint32(42,offset,true);c.set(name,46);
+  local.push(l,data);central.push(c);offset+=l.length+data.length;centralSize+=c.length;
+ }
+ const end=new Uint8Array(22),d=new DataView(end.buffer);d.setUint32(0,0x06054b50,true);d.setUint16(8,entries.length,true);d.setUint16(10,entries.length,true);d.setUint32(12,centralSize,true);d.setUint32(16,offset,true);return new Blob([...local,...central,end],{type:'application/zip'});
+}
+async function encodeCanvas(c,mime,quality){const b=await new Promise(res=>c.toBlob(res,mime,quality));if(!b||b.type!==mime)throw Error('This browser does not support the selected format. Choose PNG or another browser.');return b}
+async function exportSlide(master=false){const button=$('export'),preview=$('exportMaster');button.disabled=preview.disabled=true;let out=null,part=null;try{
+ const s=clone(slide());await Promise.all(s.layers.filter(l=>l.type==='image').map(l=>loadImage(l.src).promise));await document.fonts.ready;out=document.createElement('canvas');out.width=s.width;out.height=s.height;paint(out.getContext('2d',{alpha:false}),s);
+ const mime=$('format').value,quality=clamp(Number($('quality').value)||95,10,100)/100,ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[mime],p=panels(s),pw=s.width/p,base=cleanName(s.name);
+ if(p>1&&!master){const entries=[];part=document.createElement('canvas');part.width=pw;part.height=s.height;const pen=part.getContext('2d',{alpha:false});for(let i=0;i<p;i++){pen.drawImage(out,i*pw,0,pw,s.height,0,0,pw,s.height);entries.push({name:base+'-'+String(i+1).padStart(2,'0')+'-'+pw+'x'+s.height+'.'+ext,blob:await encodeCanvas(part,mime,quality)})}
+  const zip=await zipFiles(entries);download(zip,base+'-'+p+'-panels.zip');status('Exported '+p+' continuous panels · '+pw+' × '+s.height+' each · '+ext.toUpperCase()+' ZIP');
+ }else{const b=await encodeCanvas(out,mime,quality);download(b,base+'-'+s.width+'x'+s.height+'.'+ext);status('Exported '+s.width+' × '+s.height+' · '+(b.size/1048576).toFixed(2)+' MiB · '+ext.toUpperCase())}
+ }catch(e){status(e.message,true)}finally{if(out){out.width=out.height=1}if(part){part.width=part.height=1}button.disabled=preview.disabled=false}}
+on('export','click',()=>exportSlide(false));on('exportMaster','click',()=>exportSlide(true));
+refresh();status('Start with a real capture, then choose your own composition.');
+</script></body></html>

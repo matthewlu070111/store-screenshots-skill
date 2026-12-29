@@ -259,6 +259,10 @@ cp -R store-screenshots-skill ~/.config/opencode/skills/store-screenshots
 
 The CLI is the same whether you use it directly or through an agent.
 
+## Editorial Promo Design (editable companion skill)
+
+For magazine-style marketing campaigns beyond fixed layouts, use [`skills/editorial-promo-design/SKILL.md`](skills/editorial-promo-design/SKILL.md). It covers multi-platform store listings, desktop, web and social placements. Open [`editor.html`](skills/editorial-promo-design/assets/editor.html) from a local checkout in a modern browser to drag, rotate, resize and reorder real captures and text, create different canvas sizes, save an editable JSON project, and export PNG/JPEG/WebP if supported. This is a separate editor; the existing CLI is unchanged. Confirm each destination's actual pixel and format rules before submission.
+
 ## Limitations
 
 - This is a **layout tool**, not an AI image generator. Screenshot content must come from a real product.

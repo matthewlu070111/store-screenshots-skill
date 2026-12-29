@@ -259,6 +259,10 @@ cp -R store-screenshots-skill ~/.config/opencode/skills/store-screenshots
 
 无论直接用 CLI 还是通过 Agent 调用，生成器完全相同。
 
+## Editorial Promo Design（可编辑宣传图 Skill）
+
+如果希望制作更具杂志感的跨平台宣传视觉，而非固定模板，请使用 [`skills/editorial-promo-design/SKILL.md`](skills/editorial-promo-design/SKILL.md)，支持不同应用商店、桌面端、网站和社交渠道的设计流程。将仓库下载到本地，用现代浏览器打开 [`editor.html`](skills/editorial-promo-design/assets/editor.html)，即可导入真实截图与文本，自由拖动、旋转、缩放、调整层级及画布方向，保存可编辑 JSON 项目，并在浏览器支持时导出 PNG/JPEG/WebP。新编辑器独立运行，原有 CLI 不变。最终上架前仍须核对各渠道实际的尺寸与格式要求。
+
 ## 限制
 
 - 这是**排版工具**，不是 AI 生图工具；截图内容必须来自真实产品。
