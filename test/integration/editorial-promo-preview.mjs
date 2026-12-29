@@ -37,7 +37,12 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
   image('Tablet capture',tablet,c,.77,.49,.80,3),
   image('Session capture',session,c,.62,.65,.60,-5)
  );
- const master={version:1,slides:[a,b,c]};
+ const d=slide('04-oblique-editorial-hero',1206,2622,'#f7f4ed');
+ d.layers.push(
+  {...text('Light editorial headline','Time to\nfocus.\nSpace to\nbreathe.',.48,.245,.84,.40,.135,'#282926','sans'),weight:300,leading:1.34},
+  {...image('Oversized oblique capture',home,d,1.075,.785,1.17),skewX:0,skewY:-17,squeeze:.80,frame:'metal',radius:.10}
+ );
+ const master={version:1,slides:[a,b,c,d]};
  // The master includes only bundled synthetic screenshots.
  await evaluate('(async()=>{const p=sanitizeProject('+JSON.stringify(master)+');'+
   'await Promise.all(p.slides.flatMap(s=>s.layers.filter(l=>l.type==="image").map(l=>loadImage(l.src).promise)));project=p;chooseSlide(p.slides[0].id);return true})()');
@@ -52,9 +57,9 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
   if(bytes.readUInt32BE(16)!==master.slides[i].width||bytes.readUInt32BE(20)!==master.slides[i].height)throw Error('Preview dimensions differ');
   writeFileSync(join(dir,master.slides[i].name+'.png'),bytes);
  }
- await evaluate('chooseSlide(project.slides[1].id);chooseLayer(slide().layers.at(-1).id);status("Editable demo: position, angle, scale and layer properties.");true');
+ await evaluate('chooseSlide(project.slides[3].id);chooseLayer(slide().layers.at(-1).id);status("Editable demo: position, angle, scale and layer properties.");true');
  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true},sessionId);
- writeFileSync(join(dir,'04-editor-studio.png'),Buffer.from(shot.data,'base64'));
- writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the three PNGs are illustrative design review outputs, not submitted store assets.\n');
- console.log('Editorial preview: 3 verified PNGs, editable project and editor UI screenshot.');
+ writeFileSync(join(dir,'05-editor-studio.png'),Buffer.from(shot.data,'base64'));
+ writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the four PNGs are illustrative design review outputs, not submitted store assets.\n');
+ console.log('Editorial preview: 4 verified PNGs, editable project and editor UI screenshot.');
 }
