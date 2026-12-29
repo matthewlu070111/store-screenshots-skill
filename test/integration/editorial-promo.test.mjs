@@ -85,6 +85,18 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
    $('y').value='62';$('y').dispatchEvent(new Event('change'));
    $('angle').value='-12';$('angle').dispatchEvent(new Event('change'));
    check(layer().angle===-12,'Numeric rotation');
+   $('skewY').value='-17';$('skewY').dispatchEvent(new Event('change'));
+   $('skewX').value='8';$('skewX').dispatchEvent(new Event('change'));
+   $('squeeze').value='80';$('squeeze').dispatchEvent(new Event('change'));
+   $('frame').value='metal';$('frame').dispatchEvent(new Event('change'));
+   check(layer().skewY===-17&&layer().skewX===8&&layer().squeeze===.8&&layer().frame==='metal','Oblique controls');
+   const projected=oblique(layer());
+   check(projected.b<0&&projected.c>0&&projected.a===.8,'Oblique transform');
+   chooseLayer(slide().layers[0].id);
+   $('weight').value='300';$('weight').dispatchEvent(new Event('change'));
+   $('leading').value='134';$('leading').dispatchEvent(new Event('change'));
+   check(layer().weight===300&&layer().leading===1.34,'Editorial typography');
+   chooseLayer(slide().layers[1].id);
    return true
   })()`);
   // Actual pointer actions via CDP, not direct mutation of project state.
@@ -110,6 +122,9 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
    $('projectFile').files=files.files;$('projectFile').dispatchEvent(new Event('change'));
    await waitFor(()=>$('status').textContent==='Restored editable project.');
    check(project.slides.length===2&&project.slides[1].width===800,'Project restore');
+   const projected=project.slides[1].layers.find(l=>l.type==='image'), headline=project.slides[1].layers.find(l=>l.type==='text');
+   check(projected.skewX===8&&projected.skewY===-17&&projected.squeeze===.8&&projected.frame==='metal','Restore oblique transform');
+   check(headline.weight===300&&headline.leading===1.34,'Restore typography');
    $('slides').querySelectorAll('button')[1].click();
    const formats=[];
    for(const [mime,ext] of [['image/png','png'],['image/jpeg','jpg'],['image/webp','webp']]){
