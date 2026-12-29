@@ -69,7 +69,14 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
   {...text('Headline','Precision.\nIn every detail.',.5,.17,.86,.22,.105,'#282926','sans'),weight:300,leading:1.24},
   {...image('iPhone-style shell',home,h,.63,.745,.76),frame:'iphone',radius:.085,finish:'#a5a49c',depth:.052,cutout:'pill',skewY:-15,squeeze:.83}
  );
- const master={version:1,slides:[a,b,c,d,e,g,h]};
+ const front=JSON.parse(JSON.stringify(g));front.name='10-front-view-device-frames';
+ front.layers[0].copy='Front-facing device frames';front.layers[1].copy='Zero tilt and side depth · six editable silhouettes';
+ for(const l of front.layers)if(l.type==='image')Object.assign(l,{angle:0,skewX:0,skewY:0,squeeze:1,depth:0});
+ const frontHero=slide('11-front-view-hero',1206,2622,'#f7f4ed');frontHero.layers.push(
+  {...text('Headline','Find your\nfocus.',.5,.16,.84,.22,.12,'#282926','sans','center'),weight:300,leading:1.14},
+  {...image('Straight-on iPhone-style shell',home,frontHero,.5,.69,.70),frame:'iphone',radius:.085,finish:'#9a9c97',depth:0,cutout:'pill',skewX:0,skewY:0,squeeze:1}
+ );
+ const master={version:1,slides:[a,b,c,d,e,g,h,front,frontHero]};
  // The master includes only bundled synthetic screenshots.
  await evaluate('(async()=>{const p=sanitizeProject('+JSON.stringify(master)+');'+
   'await Promise.all(p.slides.flatMap(s=>s.layers.filter(l=>l.type==="image").map(l=>loadImage(l.src).promise)));project=p;chooseSlide(p.slides[0].id);return true})()');
@@ -101,6 +108,6 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
  await evaluate('chooseSlide(project.slides[3].id);chooseLayer(slide().layers.at(-1).id);status("Editable demo: position, angle, scale and layer properties.");true');
  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true},sessionId);
  writeFileSync(join(dir,'05-editor-studio.png'),Buffer.from(shot.data,'base64'));
- writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the seven master PNGs and two exact split panels are illustrative design review outputs, not submitted store assets.\n');
- console.log('Editorial preview: 7 verified master PNGs, two panorama slices, editable project and editor UI screenshots.');
+ writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the nine master PNGs and two exact split panels are illustrative design review outputs, not submitted store assets.\n');
+ console.log('Editorial preview: 9 verified master PNGs, two panorama slices, editable project and editor UI screenshots.');
 }
