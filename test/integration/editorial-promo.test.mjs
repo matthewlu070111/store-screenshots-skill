@@ -193,6 +193,12 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
    check(l.finish==='#876543'&&l.depth===-.04&&l.cutout==='left-hole','Custom shell controls');
    const clean=sanitizeProject(JSON.parse(JSON.stringify(project))).slides.find(v=>v.name===s.name).layers.find(v=>v.type==='image');
    check(clean.frame==='huawei'&&clean.finish==='#876543'&&clean.depth===-.04&&clean.cutout==='left-hole','Frame settings roundtrip');
+   Object.assign(l,{angle:12,skewX:8,skewY:-17,squeeze:.8});refresh();
+   $('frontView').click();const m=oblique(l);
+   check(l.angle===0&&l.skewX===0&&l.skewY===0&&l.squeeze===1&&l.depth===0,'Front view resets all perspective and side depth');
+   check(m.a===1&&m.b===0&&m.c===0&&m.d===1&&l.finish==='#876543'&&l.cutout==='left-hole','Orthographic identity, retain appearance');
+   paint(pen,s);const front=pen.getImageData(s.width*.5,s.height*.55,1,1).data;
+   check(front[0]===48&&front[1]===84&&front[2]===119,'Front view capture preserved');
    $('frame').value='none';$('frame').dispatchEvent(new Event('change'));check($('deviceOptions').hidden,'Bare screenshot available');
    return profiles.length;
   })()`);
