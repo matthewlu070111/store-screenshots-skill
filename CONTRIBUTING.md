@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking the time to improve Store Screenshots. This project is a small, dependency-free CLI; the review bar is mostly about **correct output** and **honest documentation**.
+Thanks for taking the time to improve Store Screenshots. This project includes a dependency-free batch CLI and a local browser-based Editorial Studio; the review bar is **correct output**, **honest documentation** and **editable compositions**.
 
 ## Code of Conduct
 
@@ -22,7 +22,7 @@ npm test
 npm run check
 ```
 
-If you work inside a container that runs as root, you may need `CHROME_NO_SANDBOX=1` for local renders. Do not put that in committed code or CI defaults.
+If you work inside a container that runs as root, you may need `CHROME_NO_SANDBOX=1` for local renders. Do not use it as a normal local default; the browser CI job uses it only inside an isolated hosted VM.
 
 ## Useful commands
 
@@ -30,13 +30,14 @@ If you work inside a container that runs as root, you may need `CHROME_NO_SANDBO
 | --- | --- |
 | `npm test` | Unit + integration tests |
 | `npm run test:unit` | Fast tests; no browser |
-| `npm run test:integration` | One real 320×480 render + verify |
+| `npm run test:integration` | CLI smoke + exact 320×480 render/verify; real Studio interaction and exports |
 | `npm run check` | JSON, required files, package metadata, syntax |
 | `npm run demo` | Generate the bundled 12-image demo |
 | `npm run verify -- examples/demo/out` | Verify the demo output |
 | `npm run build:demo-assets` | Rebuild synthetic demo source screens |
+| `npm pack --dry-run --json --ignore-scripts` | Inspect the local package inventory (no publish) |
 
-Integration tests are skipped automatically when no Chromium-based browser is available. They are not optional in CI.
+Integration tests are skipped automatically when no Chromium-based browser is available. CI sets `REQUIRE_BROWSER=1` and verifies the Studio artifacts independently; no missing-browser skips are accepted. See [CI and artifacts](docs/ci.md).
 
 ## Where things live
 
@@ -54,6 +55,9 @@ Integration tests are skipped automatically when no Chromium-based browser is av
 | `presets.json` | Platform sizes and per-store limits |
 | `themes.json` | Color themes |
 | `references/` | Platform specs, config reference, design guide |
+| `skills/editorial-promo-design/` | Editable Studio, its Skill and design/playbook references |
+| `scripts/verify-editorial-preview.mjs` | Validate Studio master PNGs, panorama ZIP, editable project and fixtures |
+| `scripts/verify-package.mjs` | Verify the npm dry-run package manifest |
 | `test/` | `node:test` unit and integration tests |
 
 ## Changing presets
@@ -109,7 +113,7 @@ Do not add screenshots of a real user's app, personal data, customer names, or a
 - Add a unit test for pure logic (config, image headers, verification, preview).
 - Add an integration test when behavior crosses the CLI/browser boundary.
 - Tests must not depend on the generated `examples/demo/out` directory; create temp dirs.
-- Do not weaken tests to make a flaky browser pass. If a browser is unavailable, use the existing skip pattern.
+- Do not weaken tests to make a flaky browser pass. Local runs may skip when there is no compatible browser; CI must require it. A teardown lock may be reported after graceful shutdown and bounded cleanup retries, but all functional assertions remain strict. New Studio features should have real-browser interaction, export/roundtrip coverage and a synthetic visual preview.
 
 ## Commit and PR style
 
@@ -122,7 +126,7 @@ Do not add screenshots of a real user's app, personal data, customer names, or a
 ## Documentation
 
 - `README.md` is English; `README.zh-CN.md` must stay in sync for user-facing changes.
-- The GitHub social preview is `docs/images/social-preview.png` (1280×640). Update it when the tagline or hero screenshots change.
+- The GitHub social preview is `docs/images/social-preview.png` (1280×640); README examples live in `docs/images/`. The editorial preview WebPs are compact derivatives of the actual synthetic CI renders, not generated competitor or customer artwork. Update them when the examples change.
 - `SKILL.md` is the agent-facing workflow; keep its commands and file tree accurate.
 - Platform claims must be checkable. Link the official source in `references/platform-specs.md` rather than asserting from memory.
 - Never invent a rating, download count, award or platform endorsement in examples or docs.
