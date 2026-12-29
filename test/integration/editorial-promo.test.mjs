@@ -170,6 +170,33 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
    return count;
   })()`);
   assert.equal(pano,2);
+  const shells=await evaluate(String.raw`(async()=>{
+   const check=(v,m)=>{if(!v)throw Error(m)};
+   const s=slide(),l=s.layers.find(v=>v.type==='image');chooseLayer(l.id);
+   Object.assign(l,{x:.50,y:.55,w:.46,h:.68,angle:0,skewX:0,skewY:0,squeeze:1,fit:'contain'});
+   refresh();const c=document.createElement('canvas');c.width=s.width;c.height=s.height;const pen=c.getContext('2d',{alpha:false});
+   const profiles=['iphone','pixel','duo-outer','duo-inner','ipad','huawei'],renders=new Set();
+   for(const frame of profiles){
+    $('frame').value=frame;$('frame').dispatchEvent(new Event('change'));
+    check(l.frame===frame&&!$('deviceOptions').hidden,'Device selection '+frame);
+    check(l.cutout==='none'&&!l.crease,'Safe opt-in optics '+frame);
+    check(l.radius===FRAME_PRESETS[frame].radius&&l.finish===FRAME_PRESETS[frame].finish,'Profile defaults '+frame);
+    paint(pen,s);const pixel=pen.getImageData(s.width*.5,s.height*.55,1,1).data;
+    check(pixel[0]===48&&pixel[1]===84&&pixel[2]===119,'Original capture center unchanged '+frame);
+    renders.add(c.toDataURL('image/png'));
+    if(frame==='duo-inner'){$('crease').checked=true;$('crease').dispatchEvent(new Event('change'));check(l.crease&&!$('creaseLabel').hidden,'Editable fold crease')}
+   }
+   check(renders.size===profiles.length,'Distinct device render family');
+   $('finish').value='#876543';$('finish').dispatchEvent(new Event('input'));
+   $('depth').value='-4';$('depth').dispatchEvent(new Event('change'));
+   $('cutout').value='left-hole';$('cutout').dispatchEvent(new Event('change'));
+   check(l.finish==='#876543'&&l.depth===-.04&&l.cutout==='left-hole','Custom shell controls');
+   const clean=sanitizeProject(JSON.parse(JSON.stringify(project))).slides.find(v=>v.name===s.name).layers.find(v=>v.type==='image');
+   check(clean.frame==='huawei'&&clean.finish==='#876543'&&clean.depth===-.04&&clean.cutout==='left-hole','Frame settings roundtrip');
+   $('frame').value='none';$('frame').dispatchEvent(new Event('change'));check($('deviceOptions').hidden,'Bare screenshot available');
+   return profiles.length;
+  })()`);
+  assert.equal(shells,6);
   // Include a separate, reproducible visual-review set in the existing CI demo artifact.
   // Ordinary local tests stay in temporary directories unless explicitly opted in.
   const outputDir=process.env.EDITORIAL_PREVIEW_DIR || (process.env.GITHUB_ACTIONS==='true'?'examples/demo/out/editorial-preview':null);
