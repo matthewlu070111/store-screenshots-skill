@@ -67,7 +67,8 @@ test('CLI rejects invalid options', () => {
   assert.match(result.stderr, /Unknown option/);
 });
 
-test('CLI renders an exact-size opaque PNG and verifies it', { skip: !findBrowser() && 'no Chromium browser installed' }, () => {
+test('CLI renders an exact-size opaque PNG and verifies it', { skip: process.env.REQUIRE_BROWSER !== '1' && !findBrowser() && 'no Chromium browser installed' }, () => {
+  assert.ok(findBrowser(), 'A real Chromium browser is required in CI');
   const dir = mkdtempSync(join(tmpdir(), 'store-shots-cli-'));
   try {
     mkdirSync(join(dir, 'screens'));

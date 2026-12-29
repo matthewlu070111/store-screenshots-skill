@@ -1,93 +1,80 @@
 # Store Screenshots
 
-**Pixel-perfect App Store, Google Play and AppGallery listing screenshots from real app captures.**
+**From genuine app captures to polished, multi-platform marketing graphics.**  
+Batch-render predictable store listings with the CLI, or design a campaign by hand in Editorial Studio. Both run locally; no account, upload or npm runtime dependencies.
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-[![CI](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml)
+[![CI](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D18.17-339933.svg)](https://nodejs.org)
+[![CLI Node](https://img.shields.io/badge/CLI%20Node-%3E%3D18.17-339933.svg)](package.json)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-0f766e.svg)](package.json)
 
-<img src="docs/images/ios-hero.webp" alt="Three generated App Store screenshots: hero, split and detail layouts" width="900">
+<img src="docs/images/social-preview.png" alt="Store Screenshots with two connected editorial screenshot panels" width="960">
 
-<sub>Demo artwork is synthetic and bundled with the repo. It is not a real product; use your own captures.</sub>
+<sub>All gallery screens are original synthetic demo material. No actual customer or competitor screenshots are included.</sub>
 
-Store consoles reject the wrong dimensions, transparent pixels and oversized files. This tool turns raw simulator/device captures into upload-ready listing images **locally**, with the exact pixel size required by each platform. No design file, no cloud service, no runtime dependencies.
+## Choose your workflow
 
-## Why
+| | Editorial Studio | Store Screenshots CLI |
+| --- | --- | --- |
+| Best for | Bespoke first images, connected campaigns, fine art direction | Repeatable releases, many devices and languages |
+| Interface | Local editable browser canvas | JSON configuration and terminal |
+| Composition | Free image/text layers, front and oblique views, device frames, continuous panels | Four layouts, eight themes, brand assets, locale maps |
+| Output | Editable JSON; PNG, JPEG or WebP; split-panel ZIP | Opaque RGB PNGs, manifest with SHA-256, HTML gallery |
+| Requirements | Modern desktop browser | Node 18.17+ and Chromium-based browser |
 
-- **Exact pixels, not “close enough”.** Headless Chrome renders at a fixed viewport, then the output is measured again. A 1206×2622 slot is 1206×2622, not 1205×2622.
-- **RGB PNGs only.** App Store Connect rejects alpha channels; the renderer always produces opaque PNGs.
-- **One source, every platform.** iPhone 6.3"/6.9", iPhone Duo, iPad 13", Google Play phone/tablet and AppGallery phone/tablet from one config.
-- **Localizable.** Write copy once as `{ "zh-CN": "…", "en-US": "…" }`; output goes to per-locale folders.
-- **Auditable.** `manifest.json` records dimensions, byte size and SHA-256 for every output, and `--verify` re-checks it.
+[Open the Studio guide](skills/editorial-promo-design/SKILL.md) · [Read the CLI guide](SKILL.md) · [Configuration reference](references/config-reference.md)
 
-## Features
+## Get started
 
-- **20 presets** for App Store (including iPhone Duo and App Preview poster sizes), Google Play and AppGallery, plus arbitrary `[width, height]`.
-- **4 layouts**: `hero`, `split`, `minimal`, `detail` (a close-up inset).
-- **8 themes**: aurora, midnight, sunset, ocean, mono, paper, mint, lilac; override any color.
-- **Brand controls**: logo, app name, eyebrow, subtitle, badge, background image, device frame.
-- **Localization**: locale maps with `default` fallback; automatic RTL for Arabic, Hebrew, Persian and Urdu.
-- **Incremental runs**: `--only iphone` / `--locale zh-CN` regenerate one group and merge the existing manifest.
-- **Built-in checks**: `--dry-run`, `--doctor`, `--verify`, file-size warnings and orientation warnings.
-- **Self-contained output**: `manifest.json`, `preview.html`, and the PNGs.
-
-## Quick start
-
-Requirements: **Node 18.17+** and an installed **Chrome / Chromium / Edge / Brave / Arc**. Nothing else — there is no `npm install` step.
+Clone once:
 
 ```bash
 git clone https://github.com/matthewlu070111/store-screenshots-skill.git
 cd store-screenshots-skill
+```
 
-npm run doctor     # checks Node, browser, presets and does a test render
-npm run demo       # generates the bundled demo into examples/demo/out
+### 1 · Editorial Studio — compose freely
+
+Open [`skills/editorial-promo-design/assets/editor.html`](skills/editorial-promo-design/assets/editor.html) **as a local HTML file** in a modern desktop browser. No Node, package installation or server is needed for the Studio.
+
+1. Choose the destination's dimensions or enter a custom width and height.
+2. Import a real device/simulator screenshot and add your own text.
+3. Drag, resize, rotate, reorder, or adjust skew and projected width. Select **Front view** for a straight-on device.
+4. Choose a generic or device-inspired shell, then adjust body finish, radius, side depth, optional camera cutout and fold crease. Use a genuine matching capture. The Duo outer/inner screen ratios are modeled separately from store-artwork dimensions.
+5. For a connected sequence, set **Continuous panels** to 2–8 and compose across the seam guides. Each panel is cropped from one master at export, without resizing.
+6. Save the editable JSON project. Export an image or a split-panel ZIP; share the wide panorama only as a review preview.
+
+The device shells are editable procedural illustrations, not official manufacturer renders or exact CAD models. Camera and crease overlays are opt-in. Use real screenshots with the correct aspect ratio, and recheck all platform requirements.
+
+<img src="docs/images/editorial-panorama.webp" alt="Editorial Studio: continuous two-panel campaign with a seamless foreground device and connected typography" width="700">
+
+| Oblique and front views | Device frame library |
+| --- | --- |
+| <img src="docs/images/editorial-oblique.webp" alt="Oversized oblique, metal-edged device in an editorial composition" width="240"> | <img src="docs/images/editorial-device-frames.webp" alt="Six front-facing device-inspired shells including corrected Duo outer and inner proportions" width="550"> |
+
+More details: [editorial playbook](skills/editorial-promo-design/references/editorial-playbook.md) · [output profiles](skills/editorial-promo-design/references/output-profiles.md).
+
+### 2 · CLI — render and verify a batch
+
+Requirements: **Node 18.17+** and installed Chrome, Chromium, Edge, Brave or Arc. The project has no npm dependencies to install.
+
+```bash
+npm run doctor
+npm run demo
 npm run verify -- examples/demo/out
 ```
 
-Open `examples/demo/out/preview.html` to review the result. To generate your own:
-
-```bash
-node scripts/generate.mjs ./my-app.config.json --dry-run
-node scripts/generate.mjs ./my-app.config.json
-node scripts/generate.mjs --verify ./store-shots
-```
-
-Or install the CLI globally from a checkout:
-
-```bash
-npm link
-store-screenshots ./my-app.config.json
-```
-
-## Gallery
-
-All images below were generated from the bundled demo config. They intentionally show different platforms, themes and locales.
-
-| iPad 13" · mint | Google Play · sunset | 中文 · paper |
-| --- | --- | --- |
-| <img src="docs/images/ipad-13.webp" alt="iPad 13 inch demo screenshot" width="260"> | <img src="docs/images/play-phone-01.webp" alt="Google Play phone demo screenshot" width="260"> | <img src="docs/images/iphone-zh-01.webp" alt="Chinese App Store demo screenshot" width="260"> |
-
-## Usage
-
-1. **Capture real screens.** Use simulator or device screenshots (PNG/JPEG/WebP). At least 3 for a story; do not upscale low-resolution images.
-2. **Write the config.** One set per device size; one shot per screen. Relative paths resolve from the config file.
-3. **Dry-run first.** It validates every image path, preset, locale and layout without rendering.
-4. **Generate.** Each render is written to the output directory; a manifest and preview page are rebuilt.
-5. **Inspect every image.** Open each PNG in your image viewer and check titles, line breaks, crops and contrast.
-6. **Verify before upload.** `--verify` checks dimensions, alpha, size limits and manifest hashes.
-
-Minimal config:
+Open `examples/demo/out/preview.html` to review the 12-image CLI demo. To generate your own, copy [`examples/template.config.json`](examples/template.config.json) and reference your captures.
 
 ```json
 {
   "$schema": "./schema/config.schema.json",
-  "app": { "default": "Pomo", "zh-CN": "番茄专注", "en-US": "Pomo Focus" },
+  "app": { "default": "Pomo", "zh-CN": "番茄专注" },
   "outDir": "./store-shots",
   "locales": ["zh-CN", "en-US"],
-  "theme": "aurora",
+  "theme": "paper",
   "sets": [
     {
       "name": "iphone-6.3",
@@ -95,14 +82,9 @@ Minimal config:
       "shots": [
         {
           "image": "./captures/home.png",
-          "eyebrow": { "zh-CN": "专注计时", "en-US": "FOCUS TIMER" },
           "title": {
-            "zh-CN": "把注意力\n留给{重要的事}",
-            "en-US": "Give your focus\nto what {matters}"
-          },
-          "subtitle": {
-            "zh-CN": "极简番茄钟，把清醒的时间留给重要的事。",
-            "en-US": "A minimal Pomodoro timer for the work that matters."
+            "zh-CN": "把时间留给{重要的事}",
+            "en-US": "Make time for what {matters}"
           }
         }
       ]
@@ -111,171 +93,117 @@ Minimal config:
 }
 ```
 
-Copy [`examples/template.config.json`](examples/template.config.json) for a multi-platform starting point. The full field reference lives in [`references/config-reference.md`](references/config-reference.md); the JSON Schema powers editor autocomplete: [`schema/config.schema.json`](schema/config.schema.json).
+```bash
+node scripts/generate.mjs ./my-app.config.json --dry-run
+node scripts/generate.mjs ./my-app.config.json
+node scripts/generate.mjs --verify ./store-shots
+```
 
-### Copy syntax
+Optional: run `npm link` in the checkout to use `store-screenshots ./my-app.config.json`.
 
-- `{text}` renders in the theme's gradient accent color.
-- `\n` forces a line break.
-- A string is shared by every locale; an object is resolved per locale with `default` → first value fallback.
-- Precedence is **shot → set → top level** for styling and copy fields.
-- With `locales`, files go to `<outDir>/<locale>/`; without it, directly to `<outDir>/`.
+**CLI highlights**
 
-## CLI
+- 20 built-in size presets and custom dimensions; four layouts (`hero`, `split`, `minimal`, `detail`); eight editable themes.
+- Logo, brand copy, background images, device frame, locale mappings with `default` fallback, and automatic RTL where supported.
+- Exact-size opaque RGB PNG rendering; manifest and SHA-256 verification; file-size and orientation warnings.
+- Incremental generation with `--only` or `--locale`; outputs are never written by a dry run.
 
-| Option | Description |
+| iPad · mint | Google Play · sunset | Chinese · paper |
+| --- | --- | --- |
+| <img src="docs/images/ipad-13.webp" alt="iPad 13-inch mint CLI example" width="240"> | <img src="docs/images/play-phone-01.webp" alt="Google Play sunset CLI example" width="240"> | <img src="docs/images/iphone-zh-01.webp" alt="Chinese iPhone paper CLI example" width="240"> |
+
+**Configuration & CLI commands**
+
+Strings are shared across locales; locale maps fall back to `default`, then the first value. `{text}` highlights text; `\n` inserts a line break. Relative input paths resolve from the configuration file. Styling precedence is shot → set → top level.
+
+| Command / option | Purpose |
 | --- | --- |
-| `--out <dir>` | Override `outDir` (relative to CWD) |
-| `--only <text>` | Generate only sets whose name/device/preset contains the text |
-| `--locale <tag>` | Generate only that locale |
-| `--dry-run` | Validate and print the plan; write nothing |
-| `--keep-html` | Keep per-shot HTML in `<out>/.debug-html` |
-| `--quiet` | Suppress warnings |
-| `--doctor` | Check Node, browser, presets and do a 320×480 test render |
-| `--list-presets` | List all 20 presets |
-| `--verify <dir>` | Re-check a generated output directory |
-| `--version`, `--help` | Version and usage |
+| `npm run doctor` / `--doctor` | Browser, Node, preset and 320×480 render check |
+| `npm run presets` / `--list-presets` | List all built-in sizes |
+| `--dry-run` | Validate and print plan without output |
+| `--out <dir>` | Override output location |
+| `--only <text>` / `--locale <tag>` | Filter generation |
+| `--keep-html` / `--quiet` | Retain debug HTML / suppress warnings |
+| `--verify <dir>` | Verify existing output |
+| `--help` / `--version` | Help and installed CLI version |
 
-Environment variables:
+Use `CHROME_PATH` to select a browser executable. `DEBUG=1` prints stack traces; `CHROME_NO_SANDBOX=1` is only for isolated trusted environments that require it.
 
-| Variable | Purpose |
+Full fields, themes and examples: [configuration reference](references/config-reference.md) · [JSON Schema](schema/config.schema.json) · [examples](examples/README.md).
+
+## Platforms and output
+
+| CLI preset examples | Artwork dimensions (portrait) |
 | --- | --- |
-| `CHROME_PATH` | Explicit Chromium-based browser executable |
-| `CHROME_NO_SANDBOX=1` | Adds `--no-sandbox`; only for trusted containers running as root |
-| `DEBUG=1` | Print stack traces on failure |
+| iPhone 6.3 / 6.9 | 1206×2622 / 1320×2868 |
+| Duo outer / inner | 1398×2034 / 2007×2853 |
+| iPad 11 / 13 | 1668×2420 / 2064×2752 |
+| Google Play phone / tablet | 1080×1920 / 1600×2560 |
+| AppGallery phone / tablet | 1080×1920 / 1600×2560 |
 
-## Presets
+`npm run presets` is the complete inventory. Set `"orientation": "landscape"` to swap preset dimensions; a custom `size` is used as written. Studio also supports arbitrary desktop, web and social canvas sizes, subject to its 8192 px per-side / 40 megapixel total limit.
 
-| Preset | Size (portrait) | Store | Notes |
-| --- | --- | --- | --- |
-| `iphone-6.9` | 1320×2868 | App Store | Recommended high-resolution hero size |
-| `iphone-6.3` | 1206×2622 | App Store | Required iPhone size in the 2026 spec |
-| `iphone-6.5` | 1242×2688 | App Store | Optional legacy fallback |
-| `iphone-5.5` | 1242×2208 | App Store | Legacy 5.5" coverage |
-| `iphone-duo-outer` | 1398×2034 | App Store | iPhone Duo outer display |
-| `iphone-duo-inner` | 2007×2853 | App Store | iPhone Duo inner display with a subtle crease |
-| `iphone-duo-preview` | 886×1920 | App Store | App Preview **poster**; the video slot still needs a real .mp4/.mov |
-| `ipad-13` | 2064×2752 | App Store | Required when the app supports iPad |
-| `ipad-11` | 1668×2420 | App Store | Optional iPad 11" coverage |
-| `play-phone` | 1080×1920 | Google Play | 2–8 screenshots per device type |
-| `play-tablet` | 1600×2560 | Google Play | 10" tablet |
-| `harmony-phone` | 1080×1920 | AppGallery | 3–5 screenshots, ≤5 MB typical |
-| `harmony-tablet` | 1600×2560 | AppGallery | Portrait tablet |
-
-Add `"orientation": "landscape"` to a preset-based set to swap width and height (custom `size` values are used exactly as written). Run `npm run presets` for the complete list, including alternative sizes and App Preview posters.
-
-> Store requirements change. Sizes in this repo were reviewed in **November 2026**; confirm the current rules in App Store Connect, Play Console and AGC before submitting.
-
-## Output
+**Store submission:** a preset is a working artwork size, not a promise of acceptance. Requirements change; consult [platform specifications](references/platform-specs.md) and verify against the live submission console. App Preview is video; `iphone-duo-preview` is a still poster only. Studio uses browser encoders and outputs visually opaque images, but browser PNG alpha metadata and format support vary; validate/convert to the required format separately. CLI verification applies to its own manifest, not arbitrary Studio exports.
 
 ```text
 store-shots/
-├── zh-CN/
-│   ├── iphone-6-3-01.png
-│   ├── iphone-6-3-02.png
-│   └── …
-├── en-US/
-│   └── …
+├── en-US/…png
+├── zh-CN/…png
 ├── manifest.json
 └── preview.html
+
+editorial-project.json      # editable Studio master
+campaign-2-panels.zip       # ordered, separately sized raster files
 ```
 
-`manifest.json` includes the app name, generator version, per-set store/device/locale, limits, and for every file: relative path, title, width, height, bytes, SHA-256, source filename and source SHA-256. `preview.html` is a local thumbnail gallery.
+## Agent skills
 
-## How it works
+This repository contains two separate agent workflows. Install them into your agent's skills directory according to its documented convention.
 
-1. Normalize the config, resolve locale maps and merge shot/set/top-level defaults.
-2. Read each source image header (PNG/JPEG/WebP/SVG) for dimensions and alpha; embed it as a data URL.
-3. Render [`templates/poster.html`](templates/poster.html) in headless Chrome with `--force-device-scale-factor=1`, sRGB, and an exact `--window-size`.
-4. Re-read the output PNG, assert the exact dimensions, warn on file-size limits, and record SHA-256.
-5. Rebuild `manifest.json` and `preview.html`; `--verify` repeats the checks later.
+| Skill | Use |
+| --- | --- |
+| [Store Screenshots](SKILL.md) | Batch generation with preset, config and verification workflows |
+| [Editorial Promo Design](skills/editorial-promo-design/SKILL.md) | Custom art direction, editable layouts, mock device shells and continuous campaigns |
 
-Everything is local: no uploads, no network requests, no AI generation. Temporary HTML files are deleted after rendering; your source captures are never modified.
-
-## Project structure
-
-```text
-store-screenshots-skill/
-├── SKILL.md                  # agent-facing workflow (this repo is also a skill)
-├── README.md                 # English docs
-├── README.zh-CN.md           # 中文文档
-├── package.json              # CLI metadata; zero runtime dependencies
-├── presets.json              # platform size presets
-├── themes.json               # color themes
-├── schema/config.schema.json # JSON Schema for editor autocomplete
-├── scripts/
-│   ├── generate.mjs          # CLI entry point
-│   ├── build-demo-assets.mjs # rebuild synthetic demo sources
-│   ├── check.mjs             # repo hygiene checks
-│   └── test.mjs              # cross-platform test discovery
-├── src/                      # CLI, config, rendering, verification modules
-├── templates/poster.html     # layout/theme/device-frame template
-├── references/               # platform specs, config reference, design guide
-├── examples/
-│   ├── demo/                 # runnable synthetic demo + sources
-│   └── template.config.json  # copy-and-edit starting point
-├── test/                     # unit + integration tests (node:test)
-└── docs/images/              # README/social images
-```
-
-## Development
+For example, from the parent directory of the checkout, with an agent that loads skills from `~/.config/opencode/skills/`:
 
 ```bash
-npm run check                 # JSON, required files, package metadata, syntax
-npm test                      # unit + integration
-npm run test:unit
-npm run test:integration      # renders one 320×480 image; skipped without a browser
-npm run build:demo-assets     # re-render examples/demo/source → assets/screens
-```
-
-The test suite uses only `node:test` and `node:assert`; there are no dev dependencies. CI runs on Node 18/20/22/24, then generates and verifies the full 12-image demo on Linux with Chrome.
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR, and [`docs/architecture.md`](docs/architecture.md) for the module map.
-
-## Programmatic API
-
-```js
-import { generate, verify, buildPlan } from 'store-screenshots';
-
-const plan = buildPlan({
-  cfg: { sets: [{ device: 'iphone-6.3', shots: [{ image: './home.png' }] }] },
-  baseDir: process.cwd(),
-  outDir: './out',
-});
-
-await generate({ configPath: './store-shots.config.json' });
-const { errors } = verify('./store-shots');
-```
-
-The package exports `generate`, `buildPlan`, `verify`, `buildPreview`, `findBrowser`, `renderPng`, `imageInfo`, config helpers, `PRESETS`, `THEMES` and `VERSION`.
-
-## Using it as an agent skill
-
-The repository root is a skill: [`SKILL.md`](SKILL.md) contains the design workflow, platform checklist and troubleshooting table. Install it by copying this directory into your agent's skills folder, for example:
-
-```bash
+mkdir -p ~/.config/opencode/skills
 cp -R store-screenshots-skill ~/.config/opencode/skills/store-screenshots
+cp -R store-screenshots-skill/skills/editorial-promo-design ~/.config/opencode/skills/editorial-promo-design
 ```
 
-The CLI is the same whether you use it directly or through an agent.
+The Studio HTML and both skills are included in the local npm package file list. Packaging checks are local only; no publication is performed by CI.
 
-## Editorial Promo Design (editable companion skill)
+## Development and CI
 
-For magazine-style marketing campaigns beyond fixed layouts, use [`skills/editorial-promo-design/SKILL.md`](skills/editorial-promo-design/SKILL.md). It covers multi-platform store listings, desktop, web and social placements. Open [`editor.html`](skills/editorial-promo-design/assets/editor.html) from a local checkout in a modern browser to drag, rotate, resize and reorder real captures and text, create different canvas sizes, save an editable JSON project, and export PNG/JPEG/WebP if supported. This is a separate editor; the existing CLI is unchanged. Confirm each destination's actual pixel and format rules before submission.
+```bash
+npm run check
+npm run test:unit
+npm run test:integration
+npm run demo
+npm run verify -- examples/demo/out
+npm pack --dry-run
+```
 
-## Limitations
+| Gate | Coverage |
+| --- | --- |
+| Repository & unit | Node 18.20/20/22/24 on Linux; Node 22 on macOS and Windows |
+| Browser and artifacts | Real Chromium CLI render/verify and Studio interactions, editable project roundtrip, raster formats, exact continuous crop pixels, device families, Duo ratios and front view |
+| Package | Dry-run file inventory includes both skills, CLI and Studio; no generated builds or credentials |
+| CI gate | Fails if any required job fails; publishes the synthetic `demo-screenshots` artifact with CLI and Studio previews |
 
-- This is a **layout tool**, not an AI image generator. Screenshot content must come from a real product.
-- It does not fabricate ratings, download counts, awards, media logos, system UI or platform endorsements.
-- **App Preview is video.** `iphone-duo-preview` produces a still poster/first frame only, not an uploadable video.
-- Device frames are generic CSS shapes; no Apple/Huawei copyrighted product renders are bundled.
-- Store specifications change. The size table was updated **2026-11**; check the official docs before a submission.
-- The project was inspired by [NimoteShot](https://github.com/mobiledevloperlab/nimoteshot)'s workflow (real captures, local rendering, localization, size validation); NimoteShot is AGPL-3.0-or-later. The implementation here is independent; no AGPL code was copied.
+[Latest main CI](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml) · [CI and artifact guide](docs/ci.md) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md)
 
-## Contributing
+Local integration tests may skip real browser cases if Chromium is unavailable; CI requires the browser and verifies the generated Studio artifacts. The repository deliberately uses Node's built-in test runner and no dev dependencies. Rendering is local and source captures are never modified.
 
-Issues and PRs are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md), follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately per [`SECURITY.md`](SECURITY.md). Never commit a real user's screenshots or credentials.
+The programmatic CLI exports `generate`, `buildPlan`, `verify`, `buildPreview`, `findBrowser`, `renderPng`, `imageInfo`, configuration helpers, `PRESETS`, `THEMES` and `VERSION` from [`src/index.mjs`](src/index.mjs).
 
-## License
+## Responsible use
 
-[MIT](LICENSE) © 2026 Matthew Lu and contributors.
+Use real product captures, accurate copy and permitted assets. Do not fabricate endorsements, rankings, awards or system UI. The tool does not generate product screenshots or upload anything to stores. Device illustrations are original approximations; no official brand device images are bundled.
+
+The CLI workflow was inspired by [NimoteShot](https://github.com/mobiledevloperlab/nimoteshot) (AGPL-3.0-or-later); this implementation is independent and contains no copied AGPL code.
+
+[MIT License](LICENSE) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)  
+© 2026 Matthew Lu and contributors.

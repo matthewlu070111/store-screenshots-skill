@@ -7,7 +7,7 @@
  * project can actually hit.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT_DIR, PRESETS, THEMES } from '../src/constants.mjs';
 
@@ -46,6 +46,16 @@ const REQUIRED = [
   'docs/images/social-preview.png',
   'examples/README.md',
   'scripts/test.mjs',
+  'scripts/verify-editorial-preview.mjs',
+  'scripts/verify-package.mjs',
+  'skills/editorial-promo-design/SKILL.md',
+  'skills/editorial-promo-design/assets/editor.html',
+  'skills/editorial-promo-design/references/editorial-playbook.md',
+  'skills/editorial-promo-design/references/output-profiles.md',
+  'docs/ci.md',
+  'docs/images/editorial-panorama.webp',
+  'docs/images/editorial-oblique.webp',
+  'docs/images/editorial-device-frames.webp',
 ];
 
 const errors = [];
@@ -104,6 +114,17 @@ check(`syntax check (${mjsFiles.length} modules)`, true);
 const readme = readFileSync(join(ROOT_DIR, 'README.md'), 'utf8');
 check('README links the Chinese edition', readme.includes('README.zh-CN.md'));
 check('README links the license', readme.includes('LICENSE'));
+check('package bundles Editorial Studio', pkg.files?.includes('skills/editorial-promo-design'));
+for (const name of ['README.md', 'README.zh-CN.md']) {
+  const contents = readFileSync(join(ROOT_DIR, name), 'utf8');
+  check(name + ' has both workflows', contents.includes('skills/editorial-promo-design/SKILL.md') && contents.includes('skills/editorial-promo-design/assets/editor.html'));
+  // Repository-local markdown/image destinations, not external URLs or anchors.
+  for (const match of contents.matchAll(/(?:\]\(|src=")([^)\s"]+)(?:\)|")/g)) {
+    const dest = match[1].split('#')[0];
+    if (!dest || /^[a-z][a-z0-9+.-]*:/i.test(dest)) continue;
+    check(name + ' local link ' + dest, existsSync(resolve(ROOT_DIR, decodeURIComponent(dest))));
+  }
+}
 
 if (errors.length) {
   console.error(`\n✗ ${errors.length} problem${errors.length === 1 ? '' : 's'} found:\n`);

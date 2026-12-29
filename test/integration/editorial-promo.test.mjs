@@ -60,9 +60,9 @@ function connectPipe(browser, profile) {
 
 test('editor loads, drags, restores and exports real browser raster formats', {timeout:90000},async t=>{
  const browser=findBrowser();
- if(!browser)return t.skip('No compatible browser installed.');
+ if(!browser){if(process.env.REQUIRE_BROWSER==='1')assert.fail('A real Chromium browser is required in CI');return t.skip('No compatible browser installed.')}
  const version=spawnSync(browser.path,['--version'],{encoding:'utf8',timeout:10000});
- if(version.status!==0)return t.skip('Browser executable unavailable.');
+ if(version.status!==0){if(process.env.REQUIRE_BROWSER==='1')assert.fail('CI browser executable unavailable: '+(version.stderr||version.error?.message||''));return t.skip('Browser executable unavailable.')}
  const temp=mkdtempSync(join(tmpdir(),'editorial-promo-'));
  const client=connectPipe(browser,join(temp,'profile'));
  try{

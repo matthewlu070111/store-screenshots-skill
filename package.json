@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package.json",
   "name": "store-screenshots",
   "version": "1.0.0",
-  "description": "Generate pixel-perfect App Store, Google Play and AppGallery screenshots from real app captures — zero dependencies, local rendering, exact platform sizes.",
+  "description": "Local CLI and editable browser Studio for polished cross-platform app store screenshots, device mockups and connected marketing graphics.",
   "keywords": [
     "app-store",
     "screenshots",
@@ -59,7 +59,14 @@
     "examples/README.md",
     "examples/template.config.json",
     "examples/demo/demo.config.json",
-    "examples/demo/assets"
+    "examples/demo/assets",
+    "skills/editorial-promo-design",
+    "docs/images",
+    "docs/architecture.md",
+    "docs/ci.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "generate": "node scripts/generate.mjs",

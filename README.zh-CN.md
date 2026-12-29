@@ -1,93 +1,80 @@
 # Store Screenshots
 
-**从真实 App 截图生成可直接上传的 App Store / Google Play / AppGallery 商店图。**
+**从真实 App 截图，制作精致的跨平台商店宣传图。**  
+用批量 CLI 完成标准上架图，也可以在 Editorial Studio 中自由设计整套宣传视觉。两种工具均在本地运行，无需账号、云端上传或 npm 运行时依赖。
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-[![CI](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml)
+[![CI](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D18.17-339933.svg)](https://nodejs.org)
+[![CLI Node](https://img.shields.io/badge/CLI%20Node-%3E%3D18.17-339933.svg)](package.json)
 [![运行时依赖](https://img.shields.io/badge/runtime%20deps-0-0f766e.svg)](package.json)
 
-<img src="docs/images/ios-hero.webp" alt="三张生成的 App Store 截图：hero、split、detail 版式" width="900">
+<img src="docs/images/social-preview.png" alt="Store Screenshots：跨两张商店图延伸的宣传构图" width="960">
 
-<sub>演示图为仓库内置的合成素材，不是真实产品；请使用你自己的截图。</sub>
+<sub>所有展示图均由仓库内的原创合成演示素材渲染，不包含真实用户或竞品截图。</sub>
 
-商店后台会因为尺寸不对、带 alpha 透明通道或文件过大而拒图。这个工具在**本地**把模拟器/真机截图排版成精确尺寸的上架素材：不需要 Figma、不上传云端、也没有任何运行时依赖。
+## 选择工作方式
 
-## 为什么
+| | Editorial Studio 自由排版 | Store Screenshots CLI |
+| --- | --- | --- |
+| 适合 | 精心设计首图、跨页连续构图、展示细节 | 多平台、多语言、快速批量发版 |
+| 使用方式 | 本地浏览器可编辑画布 | JSON 配置 + 命令行 |
+| 排版 | 自由图层、正视/斜透视、模拟机身、连续分图 | 4 种布局、8 套主题、品牌素材、多语言 |
+| 输出 | 可编辑 JSON、PNG/JPEG/WebP、分图 ZIP | 不透明 RGB PNG、SHA-256 清单、预览页 |
+| 环境 | 现代桌面浏览器 | Node 18.17+ 与 Chromium 系浏览器 |
 
-- **精确像素，而不是“差不多”。** 无头 Chrome 在固定视口渲染，生成后再次测量输出。1206×2622 的槽位就是 1206×2622。
-- **只输出 RGB PNG。** App Store Connect 不接受 alpha 通道，渲染器始终输出不透明 PNG。
-- **一套配置，多平台。** iPhone 6.3"/6.9"、iPhone Duo、iPad 13"、Google Play 手机/平板、AppGallery 手机/平板。
-- **多语言。** 文案写成 `{ "zh-CN": "…", "en-US": "…" }`，按语言输出到独立目录。
-- **可审计。** `manifest.json` 记录每张图的尺寸、字节数和 SHA-256，`--verify` 可随时复检。
-
-## 特性
-
-- **20 个预设**：覆盖 App Store（含 iPhone Duo、App Preview 海报尺寸）、Google Play、AppGallery，也支持任意 `[width, height]`。
-- **4 种版式**：`hero`、`split`、`minimal`、`detail`（左下角特写卡片）。
-- **8 套主题**：aurora、midnight、sunset、ocean、mono、paper、mint、lilac，任意颜色可覆盖。
-- **品牌控制**：logo、App 名称、eyebrow、副标题、徽章、背景图、设备框。
-- **本地化**：语言对象支持 `default` 回退；阿拉伯语/希伯来语/波斯语/乌尔都语自动 RTL。
-- **增量生成**：`--only iphone` / `--locale zh-CN` 只重跑一组，并与已有 manifest 合并。
-- **内置检查**：`--dry-run`、`--doctor`、`--verify`、文件大小与方向警告。
-- **完整输出**：`manifest.json`、`preview.html` 和全部 PNG。
+[Studio 使用指南](skills/editorial-promo-design/SKILL.md) · [CLI Skill 指南](SKILL.md) · [配置字段参考](references/config-reference.md)
 
 ## 快速开始
 
-环境要求：**Node 18.17+**，以及已安装的 **Chrome / Chromium / Edge / Brave / Arc**。不需要 `npm install`。
+先下载仓库：
 
 ```bash
 git clone https://github.com/matthewlu070111/store-screenshots-skill.git
 cd store-screenshots-skill
+```
 
-npm run doctor     # 检查 Node、浏览器、预设，并做一次测试渲染
-npm run demo       # 生成内置演示到 examples/demo/out
+### 1 · Editorial Studio：自由设计宣传图
+
+用现代桌面浏览器**从本地打开** [`skills/editorial-promo-design/assets/editor.html`](skills/editorial-promo-design/assets/editor.html)。Studio 不需要 Node、安装依赖或启动服务器。
+
+1. 选择目标尺寸，或设置自定义宽高。
+2. 导入真实截图和文案。
+3. 拖动、缩放、旋转、调整图层顺序、斜透视和投影宽度。点击 **Front view** 一键切换正视。
+4. 选择通用设备框或模拟机身，调整颜色、圆角、侧面厚度、可选相机开孔、折痕。Duo 内外屏使用独立的显示比例，与商店图尺寸分开。
+5. 需要两张或多张连续宣传图时，设置 **Continuous panels** 为 2–8，在同一长画布上跨页排版；按分界线从同一渲染画布无缩放切图。
+6. 保存可编辑 JSON。导出单图或分图 ZIP；完整长画布仅用于预览，不是单张商店上传图。
+
+设备框是可编辑的程序化示意造型，不是官方精确模型。相机开孔和折痕默认关闭；使用对应设备真实截图，避免遮挡重要 UI。
+
+<img src="docs/images/editorial-panorama.webp" alt="编辑式连续双图：文字接续、前景设备跨越分界线" width="700">
+
+| 斜透视与正视 | 模拟设备框库 |
+| --- | --- |
+| <img src="docs/images/editorial-oblique.webp" alt="放大的斜透视金属机身与杂志式排版" width="240"> | <img src="docs/images/editorial-device-frames.webp" alt="六种正视设备示意框，包含修正后的 Duo 内外屏" width="550"> |
+
+深入阅读：[设计手册](skills/editorial-promo-design/references/editorial-playbook.md) · [输出规格](skills/editorial-promo-design/references/output-profiles.md)。
+
+### 2 · CLI：批量生成与校验
+
+环境要求：**Node 18.17+**，已安装 Chrome、Chromium、Edge、Brave 或 Arc。项目无需安装 npm 依赖。
+
+```bash
+npm run doctor
+npm run demo
 npm run verify -- examples/demo/out
 ```
 
-打开 `examples/demo/out/preview.html` 查看结果。生成自己的素材：
-
-```bash
-node scripts/generate.mjs ./my-app.config.json --dry-run
-node scripts/generate.mjs ./my-app.config.json
-node scripts/generate.mjs --verify ./store-shots
-```
-
-也可以从本地 checkout 安装 CLI：
-
-```bash
-npm link
-store-screenshots ./my-app.config.json
-```
-
-## 示例
-
-以下图片全部由仓库内的演示配置生成，故意展示不同平台、主题和语言。
-
-| iPad 13" · mint | Google Play · sunset | 中文 · paper |
-| --- | --- | --- |
-| <img src="docs/images/ipad-13.webp" alt="iPad 13 英寸演示截图" width="260"> | <img src="docs/images/play-phone-01.webp" alt="Google Play 手机演示截图" width="260"> | <img src="docs/images/iphone-zh-01.webp" alt="中文 App Store 演示截图" width="260"> |
-
-## 使用流程
-
-1. **收集真实截图。** 用模拟器/真机原始截图（PNG/JPEG/WebP），至少 3 张讲一个完整故事；低清图不要放大。
-2. **写配置。** 每个设备尺寸一个 set，每张截图一个 shot。相对路径相对于配置文件所在目录。
-3. **先 dry-run。** 校验所有图片路径、预设、语言和版式，不渲染。
-4. **生成。** 每次渲染写入输出目录，同时重建 manifest 和预览页。
-5. **逐张检查。** 用图片查看器检查标题换行、设备裁切、对比度、缩略图可读性。
-6. **上传前 verify。** `--verify` 检查尺寸、alpha、文件大小上限和 manifest 哈希。
-
-最小配置：
+打开 `examples/demo/out/preview.html` 查看 12 张 CLI 演示图。复制 [`examples/template.config.json`](examples/template.config.json)，换成自己的截图路径与文案。
 
 ```json
 {
   "$schema": "./schema/config.schema.json",
-  "app": { "default": "Pomo", "zh-CN": "番茄专注", "en-US": "Pomo Focus" },
+  "app": { "default": "Pomo", "zh-CN": "番茄专注" },
   "outDir": "./store-shots",
   "locales": ["zh-CN", "en-US"],
-  "theme": "aurora",
+  "theme": "paper",
   "sets": [
     {
       "name": "iphone-6.3",
@@ -95,14 +82,9 @@ store-screenshots ./my-app.config.json
       "shots": [
         {
           "image": "./captures/home.png",
-          "eyebrow": { "zh-CN": "专注计时", "en-US": "FOCUS TIMER" },
           "title": {
-            "zh-CN": "把注意力\n留给{重要的事}",
-            "en-US": "Give your focus\nto what {matters}"
-          },
-          "subtitle": {
-            "zh-CN": "极简番茄钟，把清醒的时间留给重要的事。",
-            "en-US": "A minimal Pomodoro timer for the work that matters."
+            "zh-CN": "把时间留给{重要的事}",
+            "en-US": "Make time for what {matters}"
           }
         }
       ]
@@ -111,171 +93,117 @@ store-screenshots ./my-app.config.json
 }
 ```
 
-多平台起步配置见 [`examples/template.config.json`](examples/template.config.json)。完整字段见 [`references/config-reference.md`](references/config-reference.md)，JSON Schema 可为编辑器提供补全：[`schema/config.schema.json`](schema/config.schema.json)。
+```bash
+node scripts/generate.mjs ./my-app.config.json --dry-run
+node scripts/generate.mjs ./my-app.config.json
+node scripts/generate.mjs --verify ./store-shots
+```
 
-### 文案语法
+也可以在本地仓库执行 `npm link`，之后直接使用 `store-screenshots ./my-app.config.json`。
 
-- `{文字}` 渲染成主题渐变强调色。
-- `\n` 强制换行。
-- 字符串由所有语言共用；对象按当前语言取值，回退顺序为 `default` → 第一个值。
-- 样式和文案字段优先级：**shot → set → 顶层**。
-- 配置了 `locales` 时输出到 `<outDir>/<locale>/`；否则直接输出到 `<outDir>/`。
+**CLI 特性**
 
-## CLI
+- 20 个尺寸预设及自定义尺寸；4 种布局（`hero`、`split`、`minimal`、`detail`）；8 套可自定义主题。
+- 品牌 Logo、文案、背景、设备框、多语言对象、`default` 回退以及对应语言 RTL。
+- 精确尺寸、不透明 RGB PNG、SHA-256 清单校验，文件大小和截图朝向警告。
+- 用 `--only` 或 `--locale` 增量生成；dry-run 不写入文件。
 
-| 选项 | 说明 |
+| iPad · mint | Google Play · sunset | 中文 · paper |
+| --- | --- | --- |
+| <img src="docs/images/ipad-13.webp" alt="iPad 13 英寸 CLI 示例" width="240"> | <img src="docs/images/play-phone-01.webp" alt="Google Play 手机 CLI 示例" width="240"> | <img src="docs/images/iphone-zh-01.webp" alt="中文 iPhone CLI 示例" width="240"> |
+
+**配置与命令行**
+
+字符串由所有语言共用；语言对象依次回退到 `default`、第一个值。`{文字}` 为强调色，`\n` 强制换行。输入相对路径以配置文件所在目录为基准。优先级：shot → set → 顶层。
+
+| 命令 / 选项 | 用途 |
 | --- | --- |
-| `--out <dir>` | 覆盖 `outDir`（相对当前工作目录） |
-| `--only <text>` | 只生成 name/device/preset 包含该文本的组 |
-| `--locale <tag>` | 只生成指定语言 |
+| `npm run doctor` / `--doctor` | 检查 Node、浏览器、预设，测试 320×480 渲染 |
+| `npm run presets` / `--list-presets` | 列出全部内置尺寸 |
 | `--dry-run` | 校验并打印计划，不写文件 |
-| `--keep-html` | 保留每张图的 HTML 到 `<out>/.debug-html` |
-| `--quiet` | 关闭警告 |
-| `--doctor` | 检查 Node、浏览器、预设，并做 320×480 测试渲染 |
-| `--list-presets` | 列出全部 20 个预设 |
-| `--verify <dir>` | 复检输出目录 |
-| `--version` / `--help` | 版本与用法 |
+| `--out <dir>` | 覆盖输出目录 |
+| `--only <text>` / `--locale <tag>` | 过滤生成范围 |
+| `--keep-html` / `--quiet` | 保存调试 HTML / 隐藏警告 |
+| `--verify <dir>` | 复检已生成输出 |
+| `--help` / `--version` | 查看帮助与版本 |
 
-环境变量：
+环境变量 `CHROME_PATH` 可指定浏览器执行文件；`DEBUG=1` 打印报错堆栈；`CHROME_NO_SANDBOX=1` 仅用于确有需要的隔离可信环境。
 
-| 变量 | 用途 |
+完整字段、主题和示例：[配置文档](references/config-reference.md) · [JSON Schema](schema/config.schema.json) · [示例](examples/README.md)。
+
+## 支持平台与输出
+
+| CLI 预设示例 | 宣传图竖屏尺寸 |
 | --- | --- |
-| `CHROME_PATH` | 指定 Chromium 系浏览器可执行文件 |
-| `CHROME_NO_SANDBOX=1` | 追加 `--no-sandbox`；仅用于以 root 运行的受信任容器 |
-| `DEBUG=1` | 失败时打印堆栈 |
+| iPhone 6.3 / 6.9 | 1206×2622 / 1320×2868 |
+| Duo 外屏 / 内屏 | 1398×2034 / 2007×2853 |
+| iPad 11 / 13 | 1668×2420 / 2064×2752 |
+| Google Play 手机 / 平板 | 1080×1920 / 1600×2560 |
+| AppGallery 手机 / 平板 | 1080×1920 / 1600×2560 |
 
-## 预设
+用 `npm run presets` 查看完整预设清单。`"orientation": "landscape"` 会交换基于预设的宽高；自定义 `size` 按原值使用。Studio 还支持桌面端、网站和社交媒体自定义尺寸（总画布单边最多 8192 px、4000 万像素）。
 
-| 预设 | 竖屏尺寸 | 商店 | 说明 |
-| --- | --- | --- | --- |
-| `iphone-6.9` | 1320×2868 | App Store | 推荐的高清主图尺寸 |
-| `iphone-6.3` | 1206×2622 | App Store | 2026 规范中的 iPhone 必填尺寸 |
-| `iphone-6.5` | 1242×2688 | App Store | 可选旧尺寸兜底 |
-| `iphone-5.5` | 1242×2208 | App Store | 旧款 5.5" 覆盖 |
-| `iphone-duo-outer` | 1398×2034 | App Store | iPhone Duo 外屏 |
-| `iphone-duo-inner` | 2007×2853 | App Store | iPhone Duo 内屏，带轻微折痕 |
-| `iphone-duo-preview` | 886×1920 | App Store | App Preview **首帧海报**；视频槽位仍需真实 .mp4/.mov |
-| `ipad-13` | 2064×2752 | App Store | App 支持 iPad 时必填 |
-| `ipad-11` | 1668×2420 | App Store | 可选 iPad 11" 覆盖 |
-| `play-phone` | 1080×1920 | Google Play | 每种设备 2–8 张 |
-| `play-tablet` | 1600×2560 | Google Play | 10" 平板 |
-| `harmony-phone` | 1080×1920 | AppGallery | 常见 3–5 张，≤5 MB |
-| `harmony-tablet` | 1600×2560 | AppGallery | 竖屏平板 |
-
-在基于预设的 set 里加 `"orientation": "landscape"` 会自动交换宽高；自定义 `size` 按原样使用。运行 `npm run presets` 查看完整列表（包含替代尺寸和 App Preview 海报）。
-
-> 商店规范会变化。本仓库尺寸表更新于 **2026-11**；提交前请在 App Store Connect、Play Console 和 AGC 核对当前要求。
-
-## 输出
+**上架注意：** 预设只是工作尺寸，不保证当前商店接受。提交前查阅 [平台规格](references/platform-specs.md) 和实时商店后台。App Preview 是视频，`iphone-duo-preview` 仅输出静态海报。Studio 使用浏览器编码器，图像视觉上不透明，但 PNG alpha 元数据及支持格式依浏览器而异，需按商店要求验证或转换。CLI 校验工具只核对由 CLI 清单管理的输出，不直接校验任意 Studio 导出内容。
 
 ```text
 store-shots/
-├── zh-CN/
-│   ├── iphone-6-3-01.png
-│   ├── iphone-6-3-02.png
-│   └── …
-├── en-US/
-│   └── …
+├── en-US/…png
+├── zh-CN/…png
 ├── manifest.json
 └── preview.html
+
+editorial-project.json      # Studio 可编辑主工程
+campaign-2-panels.zip       # 按顺序导出的独立分图
 ```
-
-`manifest.json` 包含 App 名称、生成器版本、每组 set 的商店/设备/语言/限制，以及每个文件的相对路径、标题、宽高、字节数、SHA-256、源图文件名和源图 SHA-256。`preview.html` 是本地缩略图预览页。
-
-## 工作原理
-
-1. 规范化配置，解析语言对象，合并 shot/set/顶层默认值。
-2. 读取源图文件头（PNG/JPEG/WebP/SVG）获取尺寸和 alpha，并以内联 data URL 嵌入。
-3. 用无头 Chrome 渲染 [`templates/poster.html`](templates/poster.html)，固定 `--force-device-scale-factor=1`、sRGB 和精确 `--window-size`。
-4. 重新读取输出 PNG，断言尺寸精确，检查文件大小上限，记录 SHA-256。
-5. 重建 `manifest.json` 和 `preview.html`；`--verify` 可随时重复检查。
-
-全程本地：不上传、不联网、不调用 AI。源图会被嵌入临时 HTML，渲染后临时文件删除；原始截图不会被修改。
-
-## 项目结构
-
-```text
-store-screenshots-skill/
-├── SKILL.md                  # Agent 工作流（本仓库同时是一个 skill）
-├── README.md                 # 英文文档
-├── README.zh-CN.md           # 中文文档
-├── package.json              # CLI 元数据；零运行时依赖
-├── presets.json              # 平台尺寸预设
-├── themes.json               # 颜色主题
-├── schema/config.schema.json # 编辑器补全用 JSON Schema
-├── scripts/
-│   ├── generate.mjs          # CLI 入口
-│   ├── build-demo-assets.mjs # 重建合成演示素材
-│   ├── check.mjs             # 仓库卫生检查
-│   └── test.mjs              # 跨平台测试发现
-├── src/                      # CLI、配置、渲染、校验模块
-├── templates/poster.html     # 版式/主题/设备框模板
-├── references/               # 平台规格、配置参考、设计指南
-├── examples/
-│   ├── demo/                 # 可运行的合成演示 + 源文件
-│   └── template.config.json  # 复制后修改的起点
-├── test/                     # 单元 + 集成测试（node:test）
-└── docs/images/              # README/社交预览图
-```
-
-## 开发
-
-```bash
-npm run check                 # JSON、必需文件、包元数据、语法
-npm test                      # 单元 + 集成
-npm run test:unit
-npm run test:integration      # 渲染一张 320×480；没有浏览器时跳过
-npm run build:demo-assets     # 重新渲染 examples/demo/source → assets/screens
-```
-
-测试只用 `node:test` 和 `node:assert`，没有开发依赖。CI 在 Node 18/20/22/24 上运行，并在 Linux + Chrome 上生成并校验完整的 12 张演示图。
-
-提交 PR 前请阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)；模块结构见 [`docs/architecture.md`](docs/architecture.md)。
-
-## 编程 API
-
-```js
-import { generate, verify, buildPlan } from 'store-screenshots';
-
-const plan = buildPlan({
-  cfg: { sets: [{ device: 'iphone-6.3', shots: [{ image: './home.png' }] }] },
-  baseDir: process.cwd(),
-  outDir: './out',
-});
-
-await generate({ configPath: './store-shots.config.json' });
-const { errors } = verify('./store-shots');
-```
-
-包导出 `generate`、`buildPlan`、`verify`、`buildPreview`、`findBrowser`、`renderPng`、`imageInfo`、配置工具函数、`PRESETS`、`THEMES` 和 `VERSION`。
 
 ## 作为 Agent Skill 使用
 
-仓库根目录就是 skill：[`SKILL.md`](SKILL.md) 包含设计流程、平台自查表和排错表。把整个目录复制到 Agent 的 skills 目录即可，例如：
+仓库包含两个独立的 Agent 工作流。按所用 Agent 的技能安装方式添加：
+
+| Skill | 适用场景 |
+| --- | --- |
+| [Store Screenshots](SKILL.md) | 标准批量生成、尺寸预设、验证 |
+| [Editorial Promo Design](skills/editorial-promo-design/SKILL.md) | 自由创意排版、可编辑机身、跨页连续构图 |
+
+例如，在仓库的上一级目录中，若使用支持 `~/.config/opencode/skills/` 的 Agent：
 
 ```bash
+mkdir -p ~/.config/opencode/skills
 cp -R store-screenshots-skill ~/.config/opencode/skills/store-screenshots
+cp -R store-screenshots-skill/skills/editorial-promo-design ~/.config/opencode/skills/editorial-promo-design
 ```
 
-无论直接用 CLI 还是通过 Agent 调用，生成器完全相同。
+本地 npm 包文件清单包含 Studio HTML 和两种 Skill；CI 仅本地打包验证，不会发布包。
 
-## Editorial Promo Design（可编辑宣传图 Skill）
+## 开发与 CI
 
-如果希望制作更具杂志感的跨平台宣传视觉，而非固定模板，请使用 [`skills/editorial-promo-design/SKILL.md`](skills/editorial-promo-design/SKILL.md)，支持不同应用商店、桌面端、网站和社交渠道的设计流程。将仓库下载到本地，用现代浏览器打开 [`editor.html`](skills/editorial-promo-design/assets/editor.html)，即可导入真实截图与文本，自由拖动、旋转、缩放、调整层级及画布方向，保存可编辑 JSON 项目，并在浏览器支持时导出 PNG/JPEG/WebP。新编辑器独立运行，原有 CLI 不变。最终上架前仍须核对各渠道实际的尺寸与格式要求。
+```bash
+npm run check
+npm run test:unit
+npm run test:integration
+npm run demo
+npm run verify -- examples/demo/out
+npm pack --dry-run
+```
 
-## 限制
+| 阶段 | 覆盖范围 |
+| --- | --- |
+| 仓库检查与单元测试 | Linux Node 18.20 / 20 / 22 / 24；macOS 与 Windows Node 22 |
+| 浏览器与渲染产物 | 实际 Chromium CLI 渲染、Studio 交互、工程恢复、图像格式、连续分图像素、设备框、Duo 比例及正视 |
+| 打包 | 验证本地 dry-run 包清单存在两款 Skill、CLI、Studio；排除生成文件和凭据 |
+| CI 门禁 | 任何必需任务失败均使门禁失败，并保存演示 `demo-screenshots` Artifact，包含 CLI 与 Studio 样图 |
 
-- 这是**排版工具**，不是 AI 生图工具；截图内容必须来自真实产品。
-- 不伪造评分、下载量、奖项、媒体 Logo、系统 UI 或平台背书。
-- **App Preview 是视频。** `iphone-duo-preview` 只生成静帧海报/首帧，不能直接上传到视频槽位。
-- 设备框是通用 CSS 造型，不内置 Apple/华为受版权保护的产品渲染图。
-- 商店规范会更新。尺寸表更新于 **2026-11**，提交前仍应核对官方文档。
-- 设计流程参考了 [NimoteShot](https://github.com/mobiledevloperlab/nimoteshot)（AGPL-3.0-or-later）的思路（真实截图、本地渲染、多语言、尺寸校验），代码为独立实现，未复制 AGPL 代码。
+[最新 main CI](https://github.com/matthewlu070111/store-screenshots-skill/actions/workflows/ci.yml) · [CI 与产物](docs/ci.md) · [贡献指南](CONTRIBUTING.md) · [系统架构](docs/architecture.md)
 
-## 贡献
+本地缺少 Chromium 时，浏览器测试可跳过；CI 要求真实浏览器成功执行并验证产物。全程只使用 Node 内置测试工具，无开发依赖。渲染仅在本地进行，原始截图不会被修改。
 
-欢迎 Issue 和 PR。请先阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)，遵守 [行为准则](CODE_OF_CONDUCT.md)；安全问题请按 [`SECURITY.md`](SECURITY.md) 私下报告。不要提交真实用户截图或凭据。
+编程 API 从 [`src/index.mjs`](src/index.mjs) 导出 `generate`、`buildPlan`、`verify`、`buildPreview`、`findBrowser`、`renderPng`、`imageInfo`、配置工具、`PRESETS`、`THEMES` 和 `VERSION`。
 
-## 许可证
+## 使用边界
 
-[MIT](LICENSE) © 2026 Matthew Lu 及贡献者。
+使用真实截图、准确文案和获授权的素材，不伪造背书、评分、下载量、奖项或系统 UI。本工具不生成产品截图，也不向商店上传素材。设备框为原创近似造型，不含厂商官方渲染图。
+
+CLI 工作流参考了 [NimoteShot](https://github.com/mobiledevloperlab/nimoteshot)（AGPL-3.0-or-later），本项目独立实现，未复制 AGPL 代码。
+
+[MIT 许可证](LICENSE) · [行为准则](CODE_OF_CONDUCT.md) · [安全问题](SECURITY.md)  
+© 2026 Matthew Lu 及贡献者。

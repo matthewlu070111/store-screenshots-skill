@@ -15,13 +15,19 @@ concurrency:
 
 jobs:
   check:
-    name: Check (Node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        node: ["18.20", "20", "22", "24"]
+        include:
+          - { os: ubuntu-24.04, node: "18.20", label: "Check (Node 18.20)" }
+          - { os: ubuntu-24.04, node: "20", label: "Check (Node 20)" }
+          - { os: ubuntu-24.04, node: "22", label: "Check (Node 22)" }
+          - { os: ubuntu-24.04, node: "24", label: "Check (Node 24)" }
+          - { os: macos-15, node: "22", label: "Check (macOS · Node 22)" }
+          - { os: windows-2025, node: "22", label: "Check (Windows · Node 22)" }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,8 +45,13 @@ jobs:
 
   integration:
     name: Render and verify demo
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Isolated hosted VM. No-sandbox is not a local default.
+      CHROME_NO_SANDBOX: "1"
+      REQUIRE_BROWSER: "1"
+      EDITORIAL_PREVIEW_DIR: examples/demo/out/editorial-preview
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,28 +59,79 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22"
 
-      - name: Check browser
-        run: google-chrome --version || chromium --version
+      - name: Browser and CLI doctor
+        run: npm run doctor
 
-      - name: Integration tests
+      - name: Real Chromium integration tests + Studio preview export
         run: npm run test:integration
 
-      - name: Generate demo
-        # The hosted runner is an ephemeral VM; this avoids Chrome sandbox
-        # initialization failures in restricted environments.
-        env:
-          CHROME_NO_SANDBOX: "1"
+      - name: Generate CLI demo
         run: npm run demo
 
-      - name: Verify demo
+      - name: Verify CLI manifest and PNGs
         run: npm run verify -- examples/demo/out
 
-      - name: Upload demo output
+      - name: Verify Studio master, split files and editable project
+        run: node scripts/verify-editorial-preview.mjs examples/demo/out/editorial-preview
+
+      - name: Upload verified CLI and Studio demo artifacts
         uses: actions/upload-artifact@v4
         with:
           name: demo-screenshots
           path: examples/demo/out
           if-no-files-found: error
           retention-days: 7
+          compression-level: 0
+          overwrite: true
+
+      - name: Browser summary
+        if: success()
+        run: |
+          echo "### Visual outputs" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CLI: 12 screenshot images, manifest and preview page" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Studio: 10 master PNGs, two continuous panels, editable JSON and inspector previews" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download **demo-screenshots** from this run's Artifacts section (7-day retention)." >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package · verify two-skill distribution
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Inspect npm pack dry-run (no publish)
+        run: |
+          npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/package-manifest.json"
+          node scripts/verify-package.mjs "$RUNNER_TEMP/package-manifest.json"
+
+  gate:
+    name: CI gate
+    needs: [check, integration, package]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    env:
+      CHECK_RESULT: ${{ needs.check.result }}
+      BROWSER_RESULT: ${{ needs.integration.result }}
+      PACKAGE_RESULT: ${{ needs.package.result }}
+    steps:
+      - name: Require all gates to pass
+        shell: bash
+        run: |
+          {
+            echo "## Store Screenshots CI"
+            echo "| Stage | Result |"
+            echo "| --- | --- |"
+            echo "| Repository & unit | $CHECK_RESULT |"
+            echo "| Browser & artifacts | $BROWSER_RESULT |"
+            echo "| Package | $PACKAGE_RESULT |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$CHECK_RESULT" = success && test "$BROWSER_RESULT" = success && test "$PACKAGE_RESULT" = success
