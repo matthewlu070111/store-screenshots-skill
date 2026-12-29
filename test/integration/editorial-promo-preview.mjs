@@ -58,12 +58,12 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
  });
  const label=(copy,x,y)=>({...text(copy+' label',copy,x,y,.31,.043,.022,'#252b27','sans','center'),weight:600});
  g.layers.push(
-  mock('iPhone',home,.18,.326,.300,'iphone',.085,'#a5a49c',.040,'pill'),label('iPhone',.18,.505),
-  mock('Pixel',android,.50,.326,.300,'pixel',.060,'#9eaaa1',.042,'hole'),label('Pixel',.50,.505),
-  mock('Huawei',android,.82,.326,.300,'huawei',.050,'#858e76',.045,'left-hole'),label('Huawei',.82,.505),
-  mock('Duo outer',home,.18,.720,.298,'duo-outer',.072,'#a6a8a7',.055,'pill'),label('Duo · outer',.18,.910),
-  mock('Duo inner',tablet,.50,.720,.298,'duo-inner',.038,'#8b9294',.046,'none',true),label('Duo · inner',.50,.910),
-  mock('iPad',tablet,.82,.720,.298,'ipad',.033,'#92989b',.033),label('iPad',.82,.910)
+  mock('iPhone',home,.18,.315,.285,'iphone',.085,'#a5a49c',.040,'pill'),label('iPhone',.18,.515),
+  mock('Pixel',android,.50,.315,.285,'pixel',.060,'#9eaaa1',.042,'hole'),label('Pixel',.50,.515),
+  {...mock('Huawei',android,.82,.315,.285,'huawei',.075,'#8e9270',-.045,'hole'),skewY:7},label('Huawei',.82,.515),
+  mock('Duo outer',home,.18,.720,.298,'duo-outer',.072,'#a6a8a7',.055,'pill'),label('Duo · outer',.18,.935),
+  mock('Duo inner',tablet,.50,.720,.298,'duo-inner',.038,'#8b9294',.046,'none',true),label('Duo · inner',.50,.935),
+  mock('iPad',tablet,.82,.720,.298,'ipad',.033,'#92989b',.033),label('iPad',.82,.935)
  );
  const h=slide('09-device-shell-hero',1206,2622,'#f7f4ed');h.layers.push(
   {...text('Headline','Precision.\nIn every detail.',.5,.17,.86,.22,.105,'#282926','sans'),weight:300,leading:1.24},
