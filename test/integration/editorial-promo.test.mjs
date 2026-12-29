@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findBrowser } from '../../src/browser.mjs';
+import { writeEditorialPreview } from './editorial-promo-preview.mjs';
 
 // Chrome's pipe transport avoids a debugging port, extra dependencies, and
 // --dump-dom's virtual-time snapshots racing asynchronous image encoding.
@@ -123,6 +124,10 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
    return formats;
   })()`);
   assert.deepEqual(result,['image/png','image/jpeg','image/webp']);
+  // Include a separate, reproducible visual-review set in the existing CI demo artifact.
+  // Ordinary local tests stay in temporary directories unless explicitly opted in.
+  const outputDir=process.env.EDITORIAL_PREVIEW_DIR || (process.env.GITHUB_ACTIONS==='true'?'examples/demo/out/editorial-preview':null);
+  if(outputDir)await writeEditorialPreview({evaluate,send:client.send,sessionId,outputDir});
  }finally{
   await client.close();
   rmSync(temp,{recursive:true,force:true,maxRetries:4,retryDelay:200});
