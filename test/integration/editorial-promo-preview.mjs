@@ -48,7 +48,28 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
   {...image('Seam-spanning home device',home,e,.475,.799,1.02),skewY:-17,squeeze:.80,frame:'metal',radius:.09},
   {...text('One continuous headline','Make time.        Find focus.',.50,.115,.90,.145,.062,'#282926','sans'),weight:300,leading:1.2}
  );
- const master={version:1,slides:[a,b,c,d,e]};
+ const g=slide('08-device-frame-library',2160,1620,'#f4f1e9');
+ g.layers.push(
+  {...text('Gallery headline','Device frames',.50,.054,.91,.060,.045,'#252b27','serif','center'),weight:400},
+  {...text('Gallery subtitle','Six editable silhouettes · illustrative, not manufacturer renders',.50,.124,.90,.04,.017,'#68746c','sans','center'),weight:400}
+ );
+ const mock=(label,capture,x,y,h,frame,radius,finish,depth,cutout='none',crease=false)=>({
+  ...image(label,capture,g,x,y,h),frame,radius,finish,depth,cutout,crease,skewY:-7,squeeze:.93
+ });
+ const label=(copy,x,y)=>({...text(copy+' label',copy,x,y,.31,.043,.022,'#252b27','sans','center'),weight:600});
+ g.layers.push(
+  mock('iPhone',home,.18,.326,.300,'iphone',.085,'#a5a49c',.040,'pill'),label('iPhone',.18,.505),
+  mock('Pixel',android,.50,.326,.300,'pixel',.060,'#9eaaa1',.042,'hole'),label('Pixel',.50,.505),
+  mock('Huawei',android,.82,.326,.300,'huawei',.050,'#858e76',.045,'left-hole'),label('Huawei',.82,.505),
+  mock('Duo outer',home,.18,.720,.298,'duo-outer',.072,'#a6a8a7',.055,'pill'),label('Duo · outer',.18,.910),
+  mock('Duo inner',tablet,.50,.720,.298,'duo-inner',.038,'#8b9294',.046,'none',true),label('Duo · inner',.50,.910),
+  mock('iPad',tablet,.82,.720,.298,'ipad',.033,'#92989b',.033),label('iPad',.82,.910)
+ );
+ const h=slide('09-device-shell-hero',1206,2622,'#f7f4ed');h.layers.push(
+  {...text('Headline','Precision.\nIn every detail.',.5,.17,.86,.22,.105,'#282926','sans'),weight:300,leading:1.24},
+  {...image('iPhone-style shell',home,h,.63,.745,.76),frame:'iphone',radius:.085,finish:'#a5a49c',depth:.052,cutout:'pill',skewY:-15,squeeze:.83}
+ );
+ const master={version:1,slides:[a,b,c,d,e,g,h]};
  // The master includes only bundled synthetic screenshots.
  await evaluate('(async()=>{const p=sanitizeProject('+JSON.stringify(master)+');'+
   'await Promise.all(p.slides.flatMap(s=>s.layers.filter(l=>l.type==="image").map(l=>loadImage(l.src).promise)));project=p;chooseSlide(p.slides[0].id);return true})()');
@@ -80,6 +101,6 @@ export async function writeEditorialPreview({ evaluate, send, sessionId, outputD
  await evaluate('chooseSlide(project.slides[3].id);chooseLayer(slide().layers.at(-1).id);status("Editable demo: position, angle, scale and layer properties.");true');
  const shot=await send('Page.captureScreenshot',{format:'png',fromSurface:true},sessionId);
  writeFileSync(join(dir,'05-editor-studio.png'),Buffer.from(shot.data,'base64'));
- writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the five master PNGs and two exact split panels are illustrative design review outputs, not submitted store assets.\n');
- console.log('Editorial preview: 5 verified master PNGs, two panorama slices, editable project and editor UI screenshots.');
+ writeFileSync(join(dir,'README.txt'),'Synthetic Lumen demonstration; not a real app listing. Images were exported by the actual local Editorial Promo Studio. The JSON is editable in the editor. The editor screenshot includes controls; the seven master PNGs and two exact split panels are illustrative design review outputs, not submitted store assets.\n');
+ console.log('Editorial preview: 7 verified master PNGs, two panorama slices, editable project and editor UI screenshots.');
 }
