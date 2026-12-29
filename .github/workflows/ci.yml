@@ -30,7 +30,7 @@ jobs:
           - { os: windows-2025, node: "22", label: "Check (Windows · Node 22)" }
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -54,7 +54,7 @@ jobs:
       EDITORIAL_PREVIEW_DIR: examples/demo/out/editorial-preview
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
         uses: actions/setup-node@v4
