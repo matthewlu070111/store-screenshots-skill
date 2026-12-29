@@ -181,6 +181,20 @@ test('editor loads, drags, restores and exports real browser raster formats', {t
     check(l.frame===frame&&!$('deviceOptions').hidden,'Device selection '+frame);
     check(l.cutout==='none'&&!l.crease,'Safe opt-in optics '+frame);
     check(l.radius===FRAME_PRESETS[frame].radius&&l.finish===FRAME_PRESETS[frame].finish,'Profile defaults '+frame);
+    if(frame==='duo-outer'){
+     check(Math.abs(l.w*s.width/(l.h*s.height)-1398/2034)<1e-6,'Duo outer exact native ratio');
+     const corners=duoShape(frame,1398,2034,100);
+     check(corners[0]===corners[3]&&corners[0]<corners[1]&&corners[1]===corners[2],'Squared hinge-side corners');
+     check($('duoRatioHint').textContent.includes('Capture ratio differs'),'Mismatched capture warning');
+     $('cutout').value='right-hole';$('cutout').dispatchEvent(new Event('change'));check(l.cutout==='right-hole','Corner camera option');
+     $('cutout').value='none';$('cutout').dispatchEvent(new Event('change'));
+    }
+    if(frame==='duo-inner'){
+     check(Math.abs(l.w*s.width/(l.h*s.height)-1878/2670)<1e-6,'Duo portrait native ratio');
+     $('duoOrientation').value='landscape';$('duoOrientation').dispatchEvent(new Event('change'));$('matchDuo').click();
+     check(Math.abs(l.w*s.width/(l.h*s.height)-2670/1878)<1e-6&&l.fit==='contain','Duo unfolded landscape ratio without stretching');
+     $('duoOrientation').value='auto';$('duoOrientation').dispatchEvent(new Event('change'));
+    }
     paint(pen,s);const pixel=pen.getImageData(s.width*.5,s.height*.55,1,1).data;
     check(pixel[0]===48&&pixel[1]===84&&pixel[2]===119,'Original capture center unchanged '+frame);
     renders.add(c.toDataURL('image/png'));
