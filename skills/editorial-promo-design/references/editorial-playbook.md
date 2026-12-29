@@ -16,6 +16,7 @@ Suggested starting values (adjust by format, not hard requirements):
 | Family | Best use | Implementation guidance |
 |---|---|---|
 | Signature hero | Strong map, meaningful chart, collectible or visually unmistakable feature | One oversized actual capture; keep key content safe, optional slight device crop. |
+| Continuous panorama | A connected opening sequence over two or more images | Share one wide master; allow typography and real devices to cross panel seams, then crop exact equal-width panels. |
 | Cropped oblique hero | Premium launch or signature product feature | Oversized authentic screen extending beyond a canvas edge; warm neutral, light typography, oblique plane and restrained metallic rim. |
 | Centered classic | Clear setup or everyday action | Straight device; balanced space; short header. |
 | Offset / diagonal | Movement and key workflow | Move device off-center; restrained 3–12° rotation if UI remains readable; never replace real platform UI. |
@@ -26,6 +27,9 @@ Suggested starting values (adjust by format, not hard requirements):
 For a cropped oblique hero, use the editor's independent skew X/Y, projected width and in-plane rotation. These are affine 2.5D transforms, not a physical 3D device model. Place the screen partly outside the canvas rather than shrinking it. Start with Y skew around -15°, projected width 80%, an optional polished metal edge, and a light or regular headline; select a font with the desired weight/glyph coverage. Review the result at thumbnail size and make sure the visible capture still communicates the app's benefit. The current Chinese Awaybook listing (accessed 29 Dec 2026) uses a light background, large refined typography, and an oversized oblique phone cropped by the right/bottom canvas edges. Apply the composition principle with original copy, spacing, colors and actual source captures.
 
 Rotate a layer only for graphic composition. Orientation of the capture and destination layout are distinct. User may reposition, rescale, rotate, reorder and revise independently. Retain that state in an editable project; avoid rasterizing text/layout until export.
+
+## Continuous opening sequence (panorama)
+The first two images in the Chinese Awaybook App Store listing (verified 29 Dec 2026) form a continuous composition: the foreground phone is cropped at the right edge of image 1 and resumes on the left side of image 2, with a second phone behind it. For an original design, create a single 2-panel canvas at 2× the destination panel width. Use a shared headline or clauses on the same baseline; allow a real phone layer to cross the seam, and keep visual proof and key copy readable even when the storefront inserts a gap. The Studio's seam guides are preview-only. Render the wide master once; crop without resizing, save sequential panel files separately, and verify both in context. Do not upload the wide master as a single store screenshot.
 
 ## Storyboard
 1. Promise: why the product matters.
